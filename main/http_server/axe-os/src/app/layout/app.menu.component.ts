@@ -3,10 +3,12 @@ import { Observable } from 'rxjs';
 import { LiveDataService } from '../services/live-data.service';
 import { LayoutService } from './service/app.layout.service';
 import { SystemInfo as ISystemInfo } from 'src/app/generated/models';
+import { AppMenuitemComponent } from './app.menuitem.component';
 
 @Component({
   selector: 'app-menu',
-  templateUrl: './app.menu.component.html'
+  templateUrl: './app.menu.component.html',
+  imports: [AppMenuitemComponent]
 })
 export class AppMenuComponent implements OnInit {
   public info$: Observable<ISystemInfo>;
@@ -26,6 +28,7 @@ export class AppMenuComponent implements OnInit {
         label: 'Menu',
         items: [
           { label: 'Dashboard', icon: 'pi pi-fw pi-home', routerLink: ['/'] },
+          { label: 'Operations', icon: 'pi pi-fw pi-chart-line', routerLink: ['operations'] },
           { label: 'Scoreboard', icon: 'pi pi-fw pi-trophy', routerLink: ['scoreboard'] },
           { label: 'Swarm', icon: 'pi pi-fw pi-sitemap', routerLink: ['swarm'] },
           { label: 'Logs', icon: 'pi pi-fw pi-list', routerLink: ['logs'] },

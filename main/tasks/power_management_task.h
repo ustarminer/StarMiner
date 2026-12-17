@@ -1,6 +1,15 @@
 #ifndef POWER_MANAGEMENT_TASK_H_
 #define POWER_MANAGEMENT_TASK_H_
 
+#include "autotune.h"
+
+typedef struct GlobalState GlobalState;
+
+bool POWER_AUTOTUNE_supported(const GlobalState *g);
+bool POWER_AUTOTUNE_request(AtProfile profile);
+AtState POWER_AUTOTUNE_status(void);
+bool POWER_AUTOTUNE_busy(void);
+
 typedef struct
 {
     float fan_perc;
@@ -18,7 +27,7 @@ typedef struct
     float core_voltage;
 } PowerManagementModule;
 
-void POWER_MANAGEMENT_init_frequency(void * pvParameters);
+void POWER_MANAGEMENT_init_frequency(GlobalState * GLOBAL_STATE);
 
 void POWER_MANAGEMENT_task(void * pvParameters);
 

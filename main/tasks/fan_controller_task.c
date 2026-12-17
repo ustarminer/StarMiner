@@ -4,6 +4,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "global_state.h"
+#include "operations.h"
 #include "fan_controller_task.h"
 #include "nvs_config.h"
 #include "thermal.h"
@@ -68,8 +69,17 @@ void FAN_CONTROLLER_task(void * pvParameters)
     TickType_t taskWakeTime = xTaskGetTickCount();
 
     while (1) {
-        if (nvs_config_get_bool(NVS_CONFIG_OVERHEAT_MODE)) {
-            update_fan_speed(GLOBAL_STATE, 100.0f, "Overheat");
+        AtState tuning = POWER_AUTOTUNE_status();
+        if (tuning.phase == AT_HALTED || nvs_config_get_bool(NVS_CONFIG_OVERHEAT_MODE)) {
+            update_fan_speed(GLOBAL_STATE, 100.0f, "AutoTune safety stop");
+        } else if (POWER_AUTOTUNE_busy()) {
+            float base=ops_quiet()?40.0f:55.0f;
+            float target=fmaxf(base,fmaxf(55+5*(power_management->chip_temp_avg-58),
+                                         55+3*(power_management->vr_temp-73)));
+            if (power_management->chip_temp_avg<=0 || power_management->vr_temp<=0 ||
+                !isfinite(power_management->chip_temp_avg) || !isfinite(power_management->vr_temp) ||
+                power_management->fan_rpm<300) target=100;
+            update_fan_speed(GLOBAL_STATE,target,"AutoTune");
         } else if (GLOBAL_STATE->SYSTEM_MODULE.mining_paused) {
             update_fan_speed(GLOBAL_STATE, 30.0f, "Paused");
         } else if (GLOBAL_STATE->SYSTEM_MODULE.pools_unavailable) {

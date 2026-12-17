@@ -1,4 +1,27 @@
-<div [ngClass]="{'card': (form$ | async), 'hidden': !(form$ | async)}">
-    <h2>Settings</h2>
+<ng-container *ngIf="tune as at">
+<div class="card" *ngIf="at.supported">
+    <h2>AutoTune</h2>
+    <p>{{ tr('StarMiner 601a · 12 V. Tests frequency and core voltage in 3-minute windows. Original manual settings are retained on reboot. Stop pauses mining; resume manually to use the original settings.') }}</p>
+    <div class="flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn" [disabled]="at.busy || sending" (click)="command('eco')">{{ tr('Eco') }}</button>
+        <button type="button" class="btn" [disabled]="at.busy || sending" (click)="command('balanced')">{{ tr('Balanced') }}</button>
+        <button type="button" class="btn" [disabled]="at.busy || sending" (click)="command('performance')">Performance</button>
+        <button type="button" class="btn" [disabled]="!at.busy || sending" (click)="command('off')">{{ tr('Stop / manual') }}</button>
+    </div>
+    <p>{{ tr('Eco: 500 MHz / 22 W · Balanced: 575 MHz / 25 W · Performance: 625 MHz / 27 W (estimated power limits).') }}</p>
+    <div class="grid grid-cols-2 gap-3">
+        <div><strong>{{ tr('State') }}</strong><p>{{at.phase}} · {{at.profile}}</p></div>
+        <div><strong>{{ tr('Current test') }}</strong><p>{{at.frequency || '—'}} MHz / {{at.voltage || '—'}} mV</p></div>
+        <div><strong>{{ tr('Last validated') }}</strong><p>{{at.stableFrequency || '—'}} MHz / {{at.stableVoltage || '—'}} mV</p></div>
+        <div><strong>{{ tr('Window') }}</strong><p>{{at.seconds}} / {{at.window}} s</p></div>
+    </div>
+    <p>{{at.reason}}</p>
+    <p *ngIf="at.phase === 'halted'" class="text-red-500">{{ tr('Mining paused by safety protection. Check the hardware, stop AutoTune, then resume manually.') }}</p>
+    <p *ngIf="tuneError" class="text-red-500">{{tuneError}}</p>
+</div>
+</ng-container>
+<div [class]="{'card': (form$ | async), 'hidden': !(form$ | async)}">
+    <h2>{{ tr('Settings') }}</h2>
     <app-edit></app-edit>
+    <p *ngIf="tune?.busy">{{ tr('Stop AutoTune before saving manual settings.') }}</p>
 </div>

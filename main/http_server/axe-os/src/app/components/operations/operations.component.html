@@ -1,0 +1,87 @@
+<div class="flex items-center justify-between mb-4">
+  <h2>{{t('Operations','Pilotage')}}</h2>
+  <button class="btn" (click)="language()">{{fr?'English':'Français'}}</button>
+</div>
+@if(error){<p role="alert">{{error}}</p>}
+@if(ops && info){
+  <section class="summary card">
+    <div><small>{{t('Average · 1 h','Moyenne · 1 h')}}</small><b>{{info.hashRate_1h/1000 | number:'1.2-3'}} TH/s</b></div>
+    <div><small>{{t('Estimated efficiency','Rendement estimé')}}</small><b>{{info.hashRate>0?(1000*info.power/info.hashRate | number:'1.1-2'):'—'}} J/TH</b></div>
+    <div><small>{{t('Estimated 24 h / 30 d','Estimation 24 h / 30 j')}}</small><b>{{info.power*0.024*price | number:'1.2-2'}} € / {{info.power*0.72*price | number:'1.2-2'}} €</b></div>
+    <div><small>{{t('Solo block · 365 days','Bloc solo · 365 jours')}}</small><b>{{odds===null?'—':(odds | number:'1.0-8')+' %'}}</b></div>
+  </section>
+  <p class="mb-4 text-secondary">{{t('Assumes constant power, 1 h hashrate and network difficulty.','À puissance, débit moyen sur une heure et difficulté réseau constants.')}}</p>
+  <div class="panels">
+    <section class="card">
+      <h3>{{t('Operating limits','Réglages de fonctionnement')}}</h3>
+      @if(ops.storageError){<p role="alert">{{t('Settings storage unavailable','Stockage indisponible')}}</p>}
+      @for(flag of flags; track flag[0]){
+        <label><input type="checkbox" [checked]="cfg[flag[0]]===1" (change)="cfg[flag[0]]=cfg[flag[0]]?0:1;dirty=true">{{t(flag[1],flag[2])}}</label>
+      }
+      @if(cfg['schedule']){
+        <label>UTC <input type="time" [value]="time('start')" (change)="changeTime('start',$any($event.target).value)"> – <input type="time" [value]="time('end')" (change)="changeTime('end',$any($event.target).value)"></label>
+        @if(!ops.clockReady){<p>{{t('Waiting for NTP','En attente de synchronisation NTP')}}</p>}
+      }
+      <label>{{t('AutoTune power cap','Plafond AutoTune')}} <input type="number" min="18" max="27" [(ngModel)]="cfg['cap']" (ngModelChange)="dirty=true"> W</label>
+      <label>OLED <select [(ngModel)]="cfg['page']" (ngModelChange)="dirty=true">
+        <option [ngValue]="0">{{t('Rotate','Défilement')}}</option><option [ngValue]="1">{{t('Statistics','Statistiques')}}</option>
+        <option [ngValue]="2">{{t('Mining','Minage')}}</option><option [ngValue]="3">Wi-Fi</option>
+      </select></label>
+      <p>{{t('Quiet mode limits the 601a to 450 MHz. Profile limits take priority.','Le mode silencieux limite le 601a à 450 MHz. Les plafonds des profils restent prioritaires.')}}</p>
+      <button class="btn btn-primary" [disabled]="!dirty || busy || ops.storageError" (click)="apply(cfg)">{{t('Save','Enregistrer')}}</button>
+      <p role="status">{{notice}}</p>
+      @if(ops.confirmation){<p>{{t('Check the code on the display before holding BOOT and retrying.','Vérifie le code sur l’écran avant de maintenir BOOT et de réessayer.')}} {{ops.confirmation}}</p>}
+    </section>
+    <section class="card">
+      <h3>AutoTune</h3>
+      <p>{{info.autoTune?.profile}} · {{info.autoTune?.phase}} {{ops.quietActive?' · 450 MHz max':''}}</p>
+      @if(info.autoTune?.bestJth){
+        <p>{{t('Best efficiency','Meilleur rendement')}} <strong>{{info.autoTune?.bestJth | number:'1.2-2'}} J/TH</strong> · {{info.autoTune?.bestMhz}} MHz / {{info.autoTune?.bestMv}} mV</p>
+      }
+      <p>{{t('Saved after 24 h of stability. Recall starts a fresh validation.','Sauvegarde après 24 h de stabilité. Le rappel relance la validation.')}}</p>
+      @for(p of ops.saved;track $index){
+        <label>{{profiles[$index]}} <span>{{p.mhz?p.mhz+' MHz / '+p.mv+' mV':'—'}}</span>
+          <button class="btn" [disabled]="!p.mhz || busy || !!info.autoTune?.busy" (click)="apply({recall:$index+1})">{{t('Recall','Rappeler')}}</button></label>
+      }
+      <h3>{{t('Backup','Sauvegarde')}}</h3>
+      <p>{{t('Operating preferences only. Wallet, lock, network and secrets are excluded.','Préférences de pilotage uniquement. Wallet, verrou, réseau et secrets exclus.')}}</p>
+      <button class="btn" (click)="backup()">{{t('Export','Exporter')}}</button>
+      <button class="btn" (click)="file.click()">{{t('Import','Importer')}}</button><input hidden type="file" #file accept=".json" (change)="restore(file)">
+      <p>OTA · {{ops.signedUpdates?t('Signature required','Signature obligatoire'):t('No public key provisioned','Aucune clé publique configurée')}}</p>
+    </section>
+  </div>
+  <section class="card">
+    <h3>{{t('Performance history','Historique des performances')}}</h3>
+    <div class="flex flex-wrap gap-3 items-center">
+      <label>€/kWh <input type="number" step="0.01" min="0" [(ngModel)]="price" (change)="storePrice()"></label>
+      <label>{{t('Optional history server','Serveur d’historique facultatif')}} <input type="url" [(ngModel)]="bridge" placeholder="http://host:9080"></label>
+      <button class="btn" (click)="loadHistory()">{{t('Load','Charger')}}</button>
+    </div>
+    @if(historyError){<p role="alert">{{historyError}}</p>}
+    @if(bridge){
+      <div class="flex flex-wrap gap-2">
+        @for(d of [1,7,30]; track d){<button class="btn" [class.btn-primary]="days===d" (click)="days=d;loadHistory()">{{d===1?'24 h':d+t(' days',' jours')}}</button>}
+        <select [(ngModel)]="metric"><option [ngValue]="1">{{t('Hashrate','Débit')}}</option><option [ngValue]="2">{{t('Power','Puissance')}}</option><option [ngValue]="3">ASIC</option><option [ngValue]="4">VRM</option></select>
+      </div>
+    }
+    @if(history;as h){
+      <p>{{h.device}} · {{h.kwh | number:'1.2-3'}} kWh · {{h.kwh*price | number:'1.2-2'}} € · {{h.seconds/3600 | number:'1.1-1'}} h {{t('observed','observées')}}</p>
+      @if(h.points.length>1){
+        @if(plot;as graph){
+          <p>{{graph.low|number:'1.1-2'}} – {{graph.high|number:'1.1-2'}} {{units[metric]}}</p>
+          <svg viewBox="0 0 700 152" role="img" [attr.aria-label]="units[metric]" preserveAspectRatio="none">
+            <path d="M0 4H700M0 76H700M0 148H700" stroke="currentColor" opacity=".15"/>
+            <path [attr.d]="graph.line" stroke="currentColor" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>
+          </svg>
+          <div class="flex justify-between"><small>{{graph.start*1000|date:'dd/MM HH:mm'}}</small><small>{{graph.end*1000|date:'dd/MM HH:mm'}}</small></div>
+        }
+      }@else{<p>{{t('Waiting for samples','En attente de mesures')}}</p>}
+      <div class="records">@for(e of h.events; track $index){<p>{{e.timestamp*1000|date:'dd/MM HH:mm'}} · {{e.event_type}} {{e.difficulty}}</p>}</div>
+    }
+  </section>
+  <section class="card">
+    <h3>{{t('Device log · since boot','Journal local · depuis le démarrage')}}</h3>
+    <div class="records"><table><thead><tr><th>s</th><th>{{t('Event','Événement')}}</th><th>MHz</th><th>mV</th><th>J/TH</th></tr></thead>
+    <tbody>@for(e of ops.journal; track $index){<tr><td>{{e.second}}</td><td>{{e.event}}</td><td>{{e.mhz||'—'}}</td><td>{{e.mv||'—'}}</td><td>{{e.jth?(e.jth|number:'1.2-2'):'—'}}</td></tr>}</tbody></table></div>
+  </section>
+}

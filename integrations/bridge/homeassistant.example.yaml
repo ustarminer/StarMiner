@@ -1,0 +1,35 @@
+# Home Assistant package for DEVICE_ID=starminer
+input_text:
+  starminer_last_candidate:
+    name: Last StarMiner candidate ID
+    max: 128
+
+automation:
+  - id: starminer_local_candidate
+    alias: StarMiner local candidate
+    mode: queued
+    triggers:
+      - trigger: mqtt
+        topic: starminer/starminer/event
+        qos: 1
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.payload_json.event_type | default('') == 'block_found'
+             and trigger.payload_json.id | default('') | length > 0 }}
+    actions:
+      - condition: template
+        value_template: >-
+          {{ trigger.payload_json.id != states('input_text.starminer_last_candidate') }}
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.starminer_last_candidate
+        data:
+          value: "{{ trigger.payload_json.id }}"
+      - event: starminer_block_found
+        event_data:
+          candidate_id: "{{ trigger.payload_json.id }}"
+          detected_at: "{{ trigger.payload_json.timestamp }}"
+          count: "{{ trigger.payload_json.count }}"
+          height: "{{ trigger.payload_json.height | default(0) }}"
+          difficulty: "{{ trigger.payload_json.difficulty | default(0) }}"

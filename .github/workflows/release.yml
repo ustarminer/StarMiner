@@ -1,70 +1,113 @@
-name: Build & Release Firmware [Release]
+name: Release StarMiner OTA
 
 on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable version to publish (vX.Y.Z)
+        required: true
+        type: string
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   release:
     types: [released]
 
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
 permissions:
-  checks: write
-  pull-requests: write
-  contents: write
+  contents: read
+
+concurrency:
+  group: starminer-ota-release
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.version || github.ref_name }}
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - name: Checkout repo
-      uses: actions/checkout@v6
-      with:
-        submodules: 'recursive'
-    - name: Setup Node.js
-      uses: actions/setup-node@v6
-      with:
-        node-version: '24.14.0'
-    - name: Build web dist
-      working-directory: ./main/http_server/axe-os
-      run: |
-        npm ci
-        npm run build
-    - name: esp-idf build
-      uses: espressif/esp-idf-ci-action@v1
-      with:
-        esp_idf_version: v5.5.3
-        target: esp32s3
-        command: GITHUB_ACTIONS="true" idf.py build
-        path: '.'
-    - uses: actions/setup-python@v6
-      with:
-        python-version: '3.10'
-        cache: 'pip'
-    - run: pip install esptool
-    - name: "Create factory/merged image"
-      run: "./merge_bin.sh ./esp-miner-merged.bin"
-    - name: upload esp-miner-merged.bin
-      uses: actions/upload-artifact@v4
-      with:
-        name: esp-miner-factory.bin
-        path: ./esp-miner-merged.bin
-    - name: upload esp-miner.bin
-      uses: actions/upload-artifact@v4
-      with:
-        name: esp-miner.bin
-        path: ./build/esp-miner.bin
-    - name: upload www.bin
-      uses: actions/upload-artifact@v4
-      with:
-        name: www.bin
-        path: ./build/www.bin
-    - name: Release www.bin
-      uses: softprops/action-gh-release@v2.4.2
-      if: startsWith(github.ref, 'refs/tags/')
-      with:
-        files: ./build/www.bin
-    - name: Release esp-miner.bin
-      uses: softprops/action-gh-release@v2.4.2
-      if: startsWith(github.ref, 'refs/tags/')
-      with:
-        files: ./build/esp-miner.bin
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate stable tag and source
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]{0,5})(\.(0|[1-9][0-9]{0,5})){2}$ ]]
+          git merge-base --is-ancestor HEAD "origin/$DEFAULT_BRANCH"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$GITHUB_REF" == "refs/heads/$DEFAULT_BRANCH" ]]
+            if git rev-parse --verify --quiet "refs/tags/$TAG"; then
+              echo "::error::Choose a new stable version"
+              exit 1
+            fi
+          fi
+          printf '%s\n' "$TAG" > version.txt
+          python3 tools/test_pool_defaults.py
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.14.0'
+      - name: Test and build AxeOS
+        working-directory: main/http_server/axe-os
+        run: |
+          npm ci
+          npm run test:ci
+          npm run build
+      - name: Build firmware and verify trust store
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v6.0.2
+          target: esp32s3
+          command: GITHUB_ACTIONS="true" idf.py build && python tools/test_ca_bundle.py --build-dir build
+          path: '.'
+      - name: Check image
+        run: |
+          python3 tools/check_ota_image.py "$TAG"
+          python3 -m pip install 'cryptography>=44,<51'
+      - name: Sign release when a public key is provisioned
+        env:
+          OTA_SIGNING_KEY: ${{ secrets.OTA_SIGNING_KEY }}
+        run: python3 tools/sign_ota.py sign build/esp-miner.bin
+      - name: Package checksum
+        run: |
+          cd build
+          sha256sum esp-miner.bin > esp-miner.bin.sha256
+          cat esp-miner.bin.sha256 >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starminer-ota
+          path: |
+            build/esp-miner.bin
+            build/esp-miner.bin.sha256
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: starminer-ota
+      - name: Publish verified OTA files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha256sum -c esp-miner.bin.sha256
+          files=(esp-miner.bin esp-miner.bin.sha256)
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            gh release upload "$TAG" "${files[@]}"
+          else
+            args=(--verify-tag)
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+              args=(--target "$GITHUB_SHA")
+            fi
+            gh release create "$TAG" "${files[@]}" "${args[@]}" --generate-notes --title "StarMiner 12V $TAG"
+          fi

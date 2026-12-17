@@ -1,0 +1,12 @@
+services:
+  bridge:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes: [history:/data]
+    ports: ["${HISTORY_BIND:-127.0.0.1}:9080:9080"]
+volumes:
+  history:

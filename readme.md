@@ -1,8 +1,8 @@
 [![](https://dcbadge.vercel.app/api/server/3E8ca2dkcC)](https://discord.gg/osmu)
 
-![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/awxhw/StarMiner/total)
-![GitHub commit activity](https://img.shields.io/github/commit-activity/t/awxhw/StarMiner)
-![GitHub contributors](https://img.shields.io/github/contributors/awxhw/StarMiner)
+![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/maelremrem/StarMiner/total)
+![GitHub commit activity](https://img.shields.io/github/commit-activity/t/maelremrem/StarMiner)
+![GitHub contributors](https://img.shields.io/github/contributors/maelremrem/StarMiner)
 ![Alt](https://repobeats.axiom.co/api/embed/70889479b1e002c18a184b05bc5cbf2ed3718579.svg "Repobeats analytics image")
 
 <p align="center">
@@ -13,7 +13,33 @@
 
 StarMiner ESP-Miner is a firmware fork for StarMiner, a DC 12V Bitaxe-derived open hardware miner design. It is based on the open source ESP-Miner firmware for the [Bitaxe](https://github.com/bitaxeorg/bitaxe) and keeps the AxeOS web interface and ESP-IDF build flow.
 
-For stock Bitaxe hardware, use the upstream [ESP-Miner releases](https://github.com/bitaxeorg/ESP-Miner/releases/latest) and upstream [factory image flashing instructions](https://github.com/bitaxeorg/ESP-Miner/blob/master/flashing.md). For StarMiner DC 12V boards, build and flash images from this fork with the matching `config-601a.cvs` file.
+For stock Bitaxe hardware, use the upstream [ESP-Miner releases](https://github.com/bitaxeorg/ESP-Miner/releases/latest) and upstream [factory image flashing instructions](https://github.com/bitaxeorg/ESP-Miner/blob/master/flashing.md). For StarMiner DC 12V boards, build and flash images from this fork with the matching `config-601a.csv` file.
+
+See [Operations](OPERATIONS.md) for AxeOS controls, the optional MQTT and history service, update signing and rollback prerequisites. Read the [601a AutoTune limits](AUTOTUNE.md) before testing.
+
+### Pool setup and updates
+
+This branch ports [StarMiner PR 2](https://github.com/ustarminer/StarMiner/pull/2) at `3570c9e` with the ESP-Miner base at `bb4fd0c`. Build with ESP-IDF v6.0.2 and Node 24. Use `configs/config-601a.csv` for the StarMiner 601a. The compatibility file `config-601a-spoof.csv` reports a different board ID and is excluded from factory releases. Do not select it for a stock 601.
+
+1. Connect the miner to a trusted, isolated network. Keep the setup AP and management interface away from untrusted clients. Bluetooth provisioning is off by default. Enabling `CONFIG_ENABLE_BLE_SETUP` lets nearby devices write settings during setup.
+2. In AxeOS, open Pool and verify the host, port and transport. Use your own public receiving address or pool account in User. Never enter private keys or a recovery phrase. Use a worker password dedicated to this pool.
+3. Leave both fallback host and user blank to disable failover. If you enable it, check both accounts independently. Prefer authenticated TLS or SV2 with the pool's verified authority key and authentication required.
+4. Save, reboot and verify the worker on the pool operator's dashboard. Check the payout destination there too. OTA preserves saved pool slots. The firmware blocks both known factory users, but cannot prove who owns a different address.
+
+The HTTP management API and firmware uploads rely on network access controls. Restrict access to trusted administrators. The release checker uses this fork and does not install firmware automatically. A matching checksum identifies a build, without attesting to its safety.
+
+### GitHub OTA for StarMiner 601a (12 V)
+
+1. Check that AxeOS reports board `601a` and 12 V. In Network, enable **Enable Time Sync**, save and restart. This build checks TLS certificate dates for GitHub and TLS pools, so the clock must be set before connecting. Existing local builds need `CONFIG_MBEDTLS_HAVE_TIME_DATE=y` in `sdkconfig`.
+2. Install a build containing this feature once through **Update → Update Firmware → Browse**. Use only the extracted `esp-miner.bin` from the reviewed build or release. A factory image is for initial provisioning. Check the SHA-256 before uploading.
+3. For subsequent updates, open **Update → GitHub Releases → Check**. Review the stable version, choose **Install** and confirm. Keep power connected. The browser and the miner both need GitHub access. The miner must be in Wi-Fi station mode with a synchronized clock.
+4. After the automatic restart, check the installed version, select **Verify** and confirm your pool settings and worker. If a download fails, check time sync, GitHub access and API rate limits before retrying. The previous running image stays selected on verification failure.
+
+The miner fetches the latest stable release metadata itself, checks the confirmed tag and GitHub asset digest, and downloads only `esp-miner.bin` over HTTPS. It verifies the flashed application, project, version, size and SHA-256 before selecting the inactive partition. The embedded UI becomes active on success. A matching digest depends on the security of the repository, its maintainers and CI. It is not an independent firmware signature. Restrict HTTP management to a trusted LAN.
+
+### Publishing a stable OTA
+
+After merging to the default branch, open **Actions → Release StarMiner OTA → Run workflow** on that branch and enter a new, increasing version such as `v1.2.3`. Alternatively, push a stable `vX.Y.Z` tag on a reviewed commit from that branch. Use one method per version. The workflow tests AxeOS and the factory pool defaults, builds with ESP-IDF 6.0.2, checks the app descriptor and publishes `esp-miner.bin` and `esp-miner.bin.sha256` to [Releases](https://github.com/maelremrem/StarMiner/releases). Confirm that GitHub marks it as the latest stable release. Factory images and prereleases are separate. Protect the default branch, release tags and Actions permissions.
 
 ## StarMiner DC 12V hardware notes
 
@@ -40,6 +66,11 @@ Key hardware files:
   <img src="image/1782460414834..jpg" alt="StarMiner DC 12V device photo" width="45%">
   <img src="image/1782460414912..jpg" alt="StarMiner DC 12V device photo" width="45%">
 </p>
+
+## Community
+The ESP-Miner firmware is maintained by OSMU which hosts it's own discussion forum at [Forum](https://osmu.xyz).
+
+If you are looking for premade images to load on your Bitaxe, check out the [latest release](https://github.com/bitaxeorg/ESP-Miner/releases/latest) page. Maybe you want [instructions](https://github.com/bitaxeorg/ESP-Miner/blob/master/flashing.md) for loading factory images.
 
 # Bitaxetool
 We also have a command line python tool for flashing Bitaxe/StarMiner devices and updating the config called Bitaxetool 
@@ -69,12 +100,12 @@ bitaxetool --firmware ./esp-miner-factory-601a-vX.Y.Z.bin
 - Flash just the NVS config to a StarMiner/Bitaxe board:
 
 ```
-bitaxetool --config ./config-601a.cvs
+bitaxetool --config ./configs/config-601a.csv
 ```
 - Flash both a factory image _and_ a config: note the settings in the config file will overwrite the config already baked into the factory image:
 
 ```
-bitaxetool --config ./config-601a.cvs --firmware ./esp-miner-factory-601a-vX.Y.Z.bin
+bitaxetool --config ./configs/config-601a.csv --firmware ./esp-miner-factory-601a-v2.4.2.bin
 ```
 
 ## AxeOS API
@@ -99,6 +130,7 @@ Available API endpoints:
 * `/api/system/restart` Restart the system
 * `/api/system/identify` Identify the device
 * `/api/system/OTA` Update system firmware
+* `/api/system/OTA/pull` Confirm a GitHub update (POST) or read progress (GET)
 * `/api/system/OTAWWW` Update AxeOS
 
 **PATCH**
@@ -150,7 +182,7 @@ curl -X POST \
      --data-binary "@esp-miner.bin" \
      http://YOUR-BITAXE-IP/api/system/OTA
 
-# Update AxeOS
+# Update with a custom AxeOS Web UI partition (www.bin)
 curl -X POST \
      -H "Content-Type: application/octet-stream" \
      --data-binary "@www.bin" \
@@ -161,6 +193,39 @@ curl -X POST \
 curl -X PATCH http://YOUR-BITAXE-IP/api/system \
      -H "Content-Type: application/json" \
      -d '{"fanspeed": "desired_speed_value"}'
+
+# Replace the example user before saving each pool.
+# Configure a Stratum V1 Pool (Slot Index 0)
+curl -X PUT http://YOUR-BITAXE-IP/api/system/pools/0 \
+     -H "Content-Type: application/json" \
+     -d '{
+       "stratumProtocol": "SV1",
+       "stratumURL": "solo.ckpool.org",
+       "stratumPort": 3333,
+       "stratumUser": "replace-this-with-your-btc-address.worker1",
+       "stratumPassword": "x",
+       "stratumSuggestedDifficulty": 0,
+       "stratumExtranonceSubscribe": true,
+       "stratumTLS": 0,
+       "stratumDecodeCoinbase": true
+     }'
+
+# Configure a Stratum V2 Pool (Slot Index 1)
+curl -X PUT http://YOUR-BITAXE-IP/api/system/pools/1 \
+     -H "Content-Type: application/json" \
+     -d '{
+       "stratumProtocol": "SV2",
+       "stratumURL": "v2.srtm.ocean.xyz",
+       "stratumPort": 3334,
+       "stratumUser": "replace-this-with-your-btc-address.worker1",
+       "stratumPassword": "x",
+       "stratumSuggestedDifficulty": 0,
+       "stratumExtranonceSubscribe": true,
+       "stratumTLS": 0,
+       "stratumDecodeCoinbase": true,
+       "stratumV2ChannelType": "extended",
+       "stratumV2AuthorityPubkey": "your_base58_sv2_authority_public_key"
+     }'
 
 # Stream logs
 websocat ws://YOUR-BITAXE-IP/api/ws
@@ -235,11 +300,44 @@ The firmware hosts a small web server on port 80 for administrative purposes. On
 
 ### Recovery
 
-In the event that the admin web front end is inaccessible, for example because of an unsuccessful firmware update (`www.bin`), a recovery page can be accessed at `http://<IP>/recovery`.
+In the event that the admin web front end is inaccessible, for example because of an unsuccessful custom Web UI update, a recovery page can be accessed at `http://<IP>/recovery`.
 
 ### Unlock Settings
 
 In order to unlock the Input fields for ASIC Frequency and ASIC Core Voltage you need to append `?oc` to the end of the settings tab URL in your browser. Be aware that without additional cooling overclocking can overheat and/or damage your StarMiner/Bitaxe board.
+
+## Unified Firmware & Rollbacks
+
+Starting with the unified firmware releases, ESP-Miner uses a unified architecture where the AxeOS frontend is compiled, gzipped, and embedded directly into the firmware application binary (`esp-miner.bin`). 
+
+A separate Web UI image (`www.bin`) is no longer required for standard usage since the web interface is served directly from the firmware. If you want to use a custom or modified AxeOS frontend, you can still enable the **custom web UI** option in the settings. This allows you to upload and serve a separate `www.bin` from the SPIFFS partition, which takes priority over the built-in assets.
+
+### Disabling Custom Web UI via Recovery Page or API
+
+If a device is stuck serving an older custom `www.bin` partition and the Web UI settings option is not accessible, you can disable custom WWW and revert to the embedded AxeOS interface by visiting the recovery page in your browser:
+
+```
+http://<IP>/recovery
+```
+
+Alternatively, you can disable `useCustomWWW` directly via the REST API:
+
+```bash
+# Disable custom Web UI (revert to embedded AxeOS)
+curl -X PATCH http://YOUR-BITAXE-IP/api/system \
+     -H "Content-Type: application/json" \
+     -d '{"useCustomWWW": 0}'
+
+# Restart the device to apply changes
+curl -X POST http://YOUR-BITAXE-IP/api/system/restart
+```
+
+### Rollback to Pre-Unified Firmware
+
+If you roll back the firmware from a unified version to an older, pre-unified version (which expects a separate web partition):
+
+- **www partition persistence**: The `www` (SPIFFS) partition on the flash chip will remain untouched during the rollback, keeping whatever latest non-unified Web UI version was last active on the device.
+- **Potential UI Version Mismatch**: Since older firmware relies entirely on the separate `www` partition to serve the web interface, the device will load whatever files exist in that partition. If you experience layout errors or missing features after rolling back, you will need to manually flash or upload a compatible `www.bin` version that matches the older firmware version.
 
 ## Development using esp-miner/devcontainer
 
@@ -254,7 +352,7 @@ This configuration allows you to edit locally and compile the source code using 
 These instructions will assume an installation to your home directory.
 ```
 cd ~
-git clone --recursive https://github.com/awxhw/StarMiner.git
+git clone --recursive --branch port/starminer-pr2 https://github.com/maelremrem/StarMiner.git
 cd StarMiner
 git checkout <the branch you want>
 git submodule update --init --recursive
@@ -283,9 +381,9 @@ Once the build is done exit out of the docker session and flash the new firmware
 
 ### Cloning
 
-This project uses git submodules (e.g. libsecp256k1). Clone with `--recursive`:
+This project uses git submodules (e.g. libsecp256k1 and yyjson). Clone with `--recursive`:
 ```
-git clone --recursive https://github.com/awxhw/StarMiner.git
+git clone --recursive --branch port/starminer-pr2 https://github.com/maelremrem/StarMiner.git
 ```
 
 If you already have a checkout, initialize the submodules with:
@@ -309,12 +407,12 @@ Note: if using VSCode, you may have to configure the settings.json file to match
 With the StarMiner/Bitaxe connected to your computer via USB, run:
 
 ```
-bitaxetool --config ./config-601a.cvs --firmware ./esp-miner-merged.bin
+bitaxetool --config ./configs/config-601a.csv --firmware ./esp-miner-merged.bin
 ```
 
-where 601a is the config file for your hardware version. For StarMiner DC 12V boards, use the config file that matches the StarMiner hardware variant from this fork. You can see the list of available config files in the root of the repository.
+This example is for the 601a only. Check the board marking and use the matching file in `configs/`. Writing the configuration overwrites saved settings.
 
-A custom board version is also possible with `config-custom.cvs`. A custom board needs to be based on an existing `devicemodel` and `asicmodel`.
+A custom board version is also possible with `configs/config-custom.csv`. A custom board needs to be based on an existing `devicemodel` and `asicmodel`.
 
 **Notes:** 
   - If you are developing within a dev container, you will need to run the bitaxetool command from outside the container. Otherwise, you will get an error about the device not being found.
@@ -341,7 +439,7 @@ the Stratum Host and Stratum Port.
 | :---: | :---: | :---: | :---: |
 | support@ustarminer.com | <img src="image/telegram.png" alt="Telegram contact QR code" width="120"> | <img src="image/whatsapp.png" alt="WhatsApp contact QR code" width="120"> | [www.ustarminer.com](https://www.ustarminer.com/) |
 
-For StarMiner DC 12V hardware questions, firmware issues, or compatibility reports, please contact support or open a [GitHub issue](https://github.com/awxhw/StarMiner/issues) with your board variant, firmware version, power supply details, and relevant logs.
+For StarMiner DC 12V hardware questions, firmware issues, or compatibility reports, please contact support or open a [GitHub issue](https://github.com/maelremrem/StarMiner/issues) with your board variant, firmware version, power supply details, and relevant logs.
 
 ## Brand and trademark notice
 

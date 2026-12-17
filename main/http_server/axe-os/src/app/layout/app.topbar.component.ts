@@ -1,3 +1,4 @@
+import { translate } from 'src/app/language';
 import { Component, ElementRef, Input, ViewChild, OnInit, OnDestroy } from '@angular/core';
 import { Observable, Subject, takeUntil } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
@@ -7,19 +8,26 @@ import { LayoutService } from './service/app.layout.service';
 import { SensitiveData } from 'src/app/services/sensitive-data.service';
 import { DashboardEditService } from 'src/app/services/dashboard-edit.service';
 import { SystemInfo as ISystemInfo } from 'src/app/generated/models';
-import { MenuItem } from 'primeng/api';
+import { RouterLink } from '@angular/router';
+import { AsyncPipe } from '@angular/common';
+import { TooltipDirective } from '../directives/tooltip.directive';
+import { WifiIconComponent } from '../components/wifi-icon/wifi-icon.component';
+import { CheckboxComponent } from '../components/checkbox/checkbox.component';
+import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-topbar',
-  templateUrl: './app.topbar.component.html'
+  templateUrl: './app.topbar.component.html',
+  imports: [RouterLink, TooltipDirective, WifiIconComponent, CheckboxComponent, FormsModule, AsyncPipe]
 })
 export class AppTopBarComponent implements OnInit, OnDestroy {
+  readonly tr = translate;
   private destroy$ = new Subject<void>();
 
   public info$: Observable<ISystemInfo>;
   public sensitiveDataHidden: boolean = false;
   public isMiningPaused: boolean = false;
-  public items!: MenuItem[];
+  public isWidgetPanelOpen = false;
 
   @Input() isAPMode: boolean = false;
 
@@ -74,9 +82,11 @@ export class AppTopBarComponent implements OnInit, OnDestroy {
   }
 
   public restart() {
-    this.systemService.restart().subscribe({
-      next: () => this.toastr.success('Device restarted'),
-      error: () => this.toastr.error('Restart failed')
-    });
+    if (confirm('Are you sure you want to restart the device?')) {
+      this.systemService.restart().subscribe({
+        next: () => this.toastr.success('Device restarted'),
+        error: () => this.toastr.error('Restart failed')
+      });
+    }
   }
 }
