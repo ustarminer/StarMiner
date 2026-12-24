@@ -95,9 +95,16 @@ def _process_device(ip: str, build_dir: pathlib.Path) -> bool:
     www_ok = _upload_binary(ip, build_dir / _WWW_BIN, _ENDPOINT_WWW)
     if not www_ok:
         return False
-    # Give device a moment to process first upload
+    # The device starts again after the web files: the firmware waits until it is back
     import time
-    time.sleep(1)
+    time.sleep(5)
+    for _ in range(60):
+        try:
+            if requests.get(f"http://{ip}/api/system/info", timeout=3).status_code == 200:
+                break
+        except RequestException:
+            pass
+        time.sleep(1)
     firmware_ok = _upload_binary(ip, build_dir / _FIRMWARE_BIN, _ENDPOINT_FIRMWARE)
     return www_ok and firmware_ok
 

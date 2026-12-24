@@ -1,8 +1,10 @@
-# StarMiner 601a firmware, local edition
+# Ustarminer 601a firmware, local edition
 
-This branch contains the source code of the StarMiner 601a firmware in its local edition. The local edition is made from the source of StarMiner firmware `V1.0.1-rc.17` and `V1.0.1-rc.10` and runs without the StarMiner cloud service: the device does not register with or log in to a cloud service, and it opens no MQTT session. It is set up and controlled locally: over Bluetooth, the local TCP service on port 10800 and the AxeOS web interface. The source also contains hardware revision detection, the handling of 5 V and 12 V boards, the factory test code and, from `V1.0.1-rc.17`, voltage tuning. The newest tag, `V1.0.1-rc.17-local.2`, adds a set of corrections to the local TCP service, the Bluetooth setup service and the firmware download.
+This branch contains the source code of the Ustarminer 601a firmware in its local edition. The local edition is made from the source of Ustarminer firmware `V1.0.1-rc.17` and `V1.0.1-rc.10` and runs without the cloud service: the device does not register with or log in to a cloud service, and it opens no MQTT session. It is set up and controlled locally: over Bluetooth, the local TCP service on port 10800 and the AxeOS web interface. The source also contains hardware revision detection, the handling of 5 V and 12 V boards, the factory test code and, from `V1.0.1-rc.17`, voltage tuning. The newest tag, `V1.0.1-rc.17-local.3`, makes the update page of AxeOS available and adds corrections to the web interface, the Bluetooth setup service, the connection to the pool and the control of the core voltage.
 
-The firmware is a modified version of [ESP-Miner](https://github.com/bitaxeorg/ESP-Miner) by bitaxeorg and is licensed under the GNU General Public License v3.0. StarMiner develops it for the 601a boards. [`NOTICE.md`](./NOTICE.md) gives the upstream commit, the dates of the changes and the list of every changed file. The design files of the boards are in [ustarminer/StarMiner-hardware](https://github.com/ustarminer/StarMiner-hardware).
+**Ustarminer is the new name of StarMiner.** This version shows the earlier name in a few places: Bluetooth lists the miner as `STAR-MINER-` and some more characters, mining pools list it as `Starminer`, and the web interface speaks of the StarMiner App and the StarMiner 601.
+
+The firmware is a modified version of [ESP-Miner](https://github.com/bitaxeorg/ESP-Miner) by bitaxeorg and is licensed under the GNU General Public License v3.0. Ustarminer develops it for the 601a boards. [`NOTICE.md`](./NOTICE.md) gives the upstream commit, the dates of the changes and the list of every changed file. The design files of the boards are in [ustarminer/StarMiner-hardware](https://github.com/ustarminer/StarMiner-hardware).
 
 ## You decide what the miner does
 
@@ -20,6 +22,7 @@ The whole source of this firmware is in this repository, and [`BUILD.md`](./BUIL
 - [You decide what the miner does](#you-decide-what-the-miner-does)
 - [At a glance](#at-a-glance)
 - [Versions](#versions)
+- [Changes in V1.0.1-rc.17-local.3](#changes-in-v101-rc17-local3)
 - [Corrections in V1.0.1-rc.17-local.2](#corrections-in-v101-rc17-local2)
 - [Repository layout](#repository-layout)
 - [Changes relative to ESP-Miner](#changes-relative-to-esp-miner)
@@ -43,10 +46,10 @@ The whole source of this firmware is in this repository, and [`BUILD.md`](./BUIL
 
 | | |
 |---|---|
-| Boards | StarMiner 601 (5 V input) and 601a (12 V input): ESP32-S3 module, BM1370 ASIC, TPS546D24A power stage |
+| Boards | Ustarminer 601 (5 V input) and 601a (12 V input): ESP32-S3 module, BM1370 ASIC, TPS546D24A power stage |
 | Upstream base | ESP-Miner commit `cebfd1ae` of 2025-12-24 (v2.13.0b1 + 10 commits) |
-| Changes relative to upstream | 103 new files, 114 changed files, 11 removed files; more than 49,000 lines added |
-| Period of the changes | 2026-01-07 to 2026-11-27 |
+| Changes relative to upstream | 121 new files, 119 changed files, 10 removed files; more than 53,000 lines added |
+| Period of the changes | 2026-01-07 to 2026-12-24 |
 | Tool chain | ESP-IDF v5.5.2, LVGL 9.3.0, Node.js 22 for the web interface |
 | Flash layout | 16 MB: settings, factory application, web interface, two OTA slots (`partitions.csv`) |
 | Interfaces | Bluetooth LE, TCP port 10800, AxeOS and REST API over HTTP, USB serial for the factory protocol |
@@ -56,19 +59,43 @@ The whole source of this firmware is in this repository, and [`BUILD.md`](./BUIL
 
 | Tag | Made from firmware | Date of that source | Source commit | Test build |
 |---|---|---|---|---|
+| `V1.0.1-rc.17-local.3` | `V1.0.1-rc.17`, with corrections and the update page | 2026-11-27 | `3611084d` | 2026-12-24, target `601a` |
 | `V1.0.1-rc.17-local.2` | `V1.0.1-rc.17`, with corrections | 2026-11-27 | `3611084d` | 2026-12-21, target `601a` |
 | `V1.0.1-rc.17-local.1` | `V1.0.1-rc.17` | 2026-11-27 | `3611084d` | 2026-12-21, target `601a` |
 | `V1.0.1-rc.10-local.1` | `V1.0.1-rc.10` | 2026-09-14 | `ee00d48f` | 2026-12-21, target `601a` |
 
-Each tag is one commit. `V1.0.1-rc.10-local.1` is a child of the upstream commit `cebfd1ae`, `V1.0.1-rc.17-local.1` is a child of `V1.0.1-rc.10-local.1`, and `V1.0.1-rc.17-local.2` is a child of `V1.0.1-rc.17-local.1`. The two `-local.1` tags hold the source of the firmware versions `V1.0.1-rc.17` and `V1.0.1-rc.10` with the placeholder files in place of the cloud session code. `V1.0.1-rc.17-local.2` adds the corrections of the next section, and the build guide uses this tag. Three commands show all changes:
+Each tag is one commit. `V1.0.1-rc.10-local.1` is a child of the upstream commit `cebfd1ae`, `V1.0.1-rc.17-local.1` is a child of `V1.0.1-rc.10-local.1`, and `V1.0.1-rc.17-local.2` is a child of `V1.0.1-rc.17-local.1`. The two `-local.1` tags hold the source of the firmware versions `V1.0.1-rc.17` and `V1.0.1-rc.10` with the placeholder files in place of the cloud session code. `V1.0.1-rc.17-local.2` adds the [corrections](#corrections-in-v101-rc17-local2). `V1.0.1-rc.17-local.3` adds the [changes of the next section](#changes-in-v101-rc17-local3). It is a commit of this branch, so it also holds this readme, the build guide, the test kit and the workflow files. The build guide uses this last tag. Four commands show all changes:
 
 ```sh
-git diff cebfd1ae V1.0.1-rc.17-local.2                      # every change relative to ESP-Miner
+git diff cebfd1ae V1.0.1-rc.17-local.3                      # every change relative to ESP-Miner
 git diff V1.0.1-rc.10-local.1 V1.0.1-rc.17-local.1          # the development between the two versions
 git diff V1.0.1-rc.17-local.1 V1.0.1-rc.17-local.2          # the corrections
+git diff V1.0.1-rc.17-local.2 V1.0.1-rc.17-local.3 -- main components tools CMakeLists.txt  # the changes of the next section
 ```
 
-The second command lists 131 files. The main additions between the two versions are voltage tuning, start-up cooling, the offline ageing service and the batch flashing tool. The third command lists 7 files. The descriptions in this readme follow the newest tag.
+The second command lists 131 files. The main additions between the two versions are voltage tuning, start-up cooling, the offline ageing service and the batch flashing tool. The third command lists 7 files, and the fourth lists 36. The descriptions in this readme follow the newest tag.
+
+## Changes in V1.0.1-rc.17-local.3
+
+| Area | Folder or file | Change |
+|---|---|---|
+| Page `Update` of AxeOS | `main/http_server/axe-os/src/app/components/update/` | The page is available. It installs `www.bin` and `esp-miner.bin` of a Ustarminer release or of your own build, asks before it starts, and says which files belong on this miner. |
+| Menu of AxeOS | `main/http_server/axe-os/src/app/layout/app.menu.component.ts` | "Open source" opens [ustarminer.github.io](https://ustarminer.github.io), the page with the source code, the design files and the guides. The recovery page, `main/http_server/recovery_page.html`, names it, too. |
+| Local TCP service | `main/tcp_service/tcp_handler.c` | A `POST` request whose body is not JSON is refused. |
+| Web interface | `main/http_server/http_server.c` | A request is refused when its `Origin` header cannot be read, or when it does not come from an IPv4 address. The setting `display` has to be a text. |
+| JSON | `CMakeLists.txt` | The parser reads JSON texts with up to 16 levels of nesting. |
+| Bluetooth setup service | `main/ble/gatt_service.c` | A read that starts past the end of a value returns nothing. The heart rate value takes short writes only. A Wi-Fi message without a name changes nothing, and the commands for a restart and for the factory settings are refused while an update runs. |
+| Mining pools | `components/stratum/stratum_api.c`, `components/stratum/mining.c`, `main/tasks/stratum_task.c` | A message from a pool is read when it has the parameters that it needs, and left out when it does not. Work counts from the answer to the subscription on. A coinbase that pays many addresses fits. The new unit tests are in `components/stratum/test/`. |
+| Core voltage and fan | `main/power/`, `main/bap/bap_handlers.c` | Readings, voltages and fan speeds are repeated when a transfer on the I2C bus is not confirmed. After an overheat during the voltage tuning, the miner cools down and starts again, and the message on the screen goes away. A core voltage outside the limits of the regulator is refused. |
+| Network | `components/connect/connect.c`, `main/network_monitor.c`, `main/http_client/` | The miner uses the name servers that the router names, and its own list for the places that stay empty. It asks for the height of the block chain every ten minutes, also when there was no answer. The page `System` shows the result of the name server test. |
+| Screen and errors | `main/display.c`, `main/display.h`, `main/screen.c`, `main/runtime_error.c` | The miner starts without a display, too. The status of the regulator is used while it is read: not in sleep, not while the power stage is off and not during the start-up. |
+| Settings and System pages of AxeOS | `main/http_server/axe-os/src/app/components/edit/edit.component.ts`, `main/http_server/axe-os/src/app/components/system/system.component.ts` | Settings can be saved after an overheat, too. The network panel of the page `System` keeps updating after a request without an answer. |
+| Factory commands | `main/factory/factory_command_query.c` | The answers hold `*****` in place of the Wi-Fi password. |
+| Tools | `tools/flash_esp32s3_firmware.py`, `tools/upload2device.py` | Without `--ota`, the first one accepts a complete image and nothing else, and writes it to address 0. The second one waits for the restart after the web files. |
+| Statistics | `main/system.c` | The list of reasons for rejected shares has ten entries. |
+| Log | `main/ble/gatt_service.c`, `main/http_server/websocket.c` | The Bluetooth setup service logs the command and the size of a message, and no longer its bytes. A line that the log page has no room for is left out, without a message about it. |
+
+A program that talks to the local TCP service sends a JSON body with every `POST` request. Without one, the reply holds an error code, and the miner carries nothing out.
 
 ## Corrections in V1.0.1-rc.17-local.2
 
@@ -127,32 +154,34 @@ tools/                     batch flashing tool and upstream helper scripts
 
 ## Changes relative to ESP-Miner
 
-The table counts the files of `V1.0.1-rc.17-local.2` against the upstream commit `cebfd1ae`. The line counts come from `git diff --numstat`.
+The table counts the files of `V1.0.1-rc.17-local.3` against the upstream commit `cebfd1ae`. The line counts come from `git diff --numstat`.
 
 | Area | Folder | New files | Lines in new files | Changed upstream files | Lines added / removed there |
 |---|---|---:|---:|---:|---:|
-| Bluetooth setup service | `main/ble/` | 2 | 1,727 | 0 | – |
-| Local TCP service (port 10800) | `main/tcp_service/` | 5 | 2,534 | 0 | – |
-| Voltage tuning, start-up cooling, power control | `main/power/` | 8 | 2,540 | 10 | +1,339 / −122 |
-| Factory test and ageing services | `main/factory/` | 23 | 10,414 | 0 | – |
+| Bluetooth setup service | `main/ble/` | 2 | 1,724 | 0 | – |
+| Local TCP service (port 10800) | `main/tcp_service/` | 5 | 2,552 | 0 | – |
+| Voltage tuning, start-up cooling, power control | `main/power/` | 8 | 2,560 | 10 | +1,360 / −127 |
+| Factory test and ageing services | `main/factory/` | 23 | 10,415 | 0 | – |
 | Self-test and factory protocol | `main/self_test/` | 4 | 749 | 2 | +857 / −254 |
 | USB serial link for the factory protocol | `main/usb_serial_jtag/` | 2 | 218 | 0 | – |
 | Firmware upgrade | `main/upgrade/` | 11 | 4,082 | 0 | – |
-| AxeOS web interface | `main/http_server/axe-os/` | 12 | 822 | 26 | +1,875 / −209 |
-| REST API server | `main/http_server/` | 0 | – | 4 | +3,246 / −142 |
-| Device status report, placeholder for the cloud session | `main/http_client/` | 4 | 941 | 0 | – |
+| AxeOS web interface | `main/http_server/axe-os/` | 12 | 822 | 27 | +1,912 / −227 |
+| REST API server | `main/http_server/` | 0 | – | 5 | +3,257 / −146 |
+| Device status report, placeholder for the cloud session | `main/http_client/` | 4 | 943 | 0 | – |
 | Placeholder for the MQTT session | `main/mqtt/` | 2 | 157 | 0 | – |
 | Certificate files | `main/certs/` | 5 | 182 | 0 | – |
-| Mining and system tasks | `main/tasks/` | 0 | – | 12 | +1,679 / −155 |
+| Mining and system tasks | `main/tasks/` | 0 | – | 12 | +1,691 / −160 |
 | Fan and temperature control | `main/thermal/` | 0 | – | 4 | +353 / −20 |
-| BAP accessory port | `main/bap/` | 0 | – | 3 | +47 / −37 |
-| Start-up, settings, screen, network monitor, device identity | `main/` | 18 | 4,169 | 20 | +4,399 / −259 |
+| BAP accessory port | `main/bap/` | 0 | – | 3 | +49 / −38 |
+| Start-up, settings, screen, network monitor, device identity | `main/` | 18 | 4,171 | 20 | +4,415 / −260 |
 | ASIC drivers | `components/asic/` | 0 | – | 15 | +461 / −53 |
-| Stratum client | `components/stratum/` | 0 | – | 5 | +193 / −36 |
-| Wi-Fi and time | `components/connect/` | 0 | – | 2 | +763 / −38 |
-| Tools | `tools/` | 1 | 1,005 | 0 | – |
-| Top folder: build scripts, board settings, notices | top folder | 6 | 4,963 | 11 | +107 / −14 |
-| **Total** | | **103** | **34,503** | **114** | **+15,319 / −1,339** |
+| Stratum client | `components/stratum/` | 0 | – | 6 | +286 / −56 |
+| Wi-Fi and time | `components/connect/` | 0 | – | 2 | +772 / −38 |
+| Batch flashing tool | `tools/` | 1 | 1,008 | 1 | +9 / −2 |
+| Workflow files | `.github/` | 1 | 95 | 1 | +51 / −43 |
+| Test kit | `test-kit/` | 16 | 2,530 | 0 | – |
+| Top folder: build scripts, board settings, notices | top folder | 7 | 5,223 | 11 | +452 / −130 |
+| **Total** | | **121** | **37,431** | **119** | **+15,925 / −1,554** |
 
 Ten upstream files are not in this branch: seven CI workflow files in `.github/workflows/`, `doc/unit_testing.md`, and the GitHub update service of AxeOS with its test file.
 
@@ -273,7 +302,7 @@ From revision 2, the firmware also sets the enable line of the power stage (`GPI
 
 ## Voltage tuning and start-up cooling
 
-Voltage tuning adjusts the core voltage of the ASIC automatically. It is part of the two `V1.0.1-rc.17` tags.
+Voltage tuning adjusts the core voltage of the ASIC automatically. It is part of the `V1.0.1-rc.17` tags.
 
 | File | Role |
 |---|---|
@@ -317,7 +346,7 @@ The table lists the outside connections of the local edition, as found in the so
 | `mempool.space`, `blockstream.info` | check of the newest block (height and hash): about every 10 minutes, and more often after the device finds a block candidate | `main/network_monitor.c` |
 | The download address of a firmware upgrade | firmware upgrade, when one is started over the local TCP service | `main/upgrade/upgrade_transport.c` |
 
-The setting `http_server` keeps its default value `https://warranty.ustarminer.com` in the board settings (`config-601a.cvs`). The local edition does not connect to this address. The pages of AxeOS contain links to the app stores and to `www.ustarminer.com`; these links open in the user's browser.
+The setting `http_server` keeps its default value `https://warranty.ustarminer.com` in the board settings (`config-601a.cvs`). The local edition does not connect to this address. The pages of AxeOS contain links to the app stores, to `ustarminer.com`, `ustarminer.github.io` and GitHub, and to the statistics pages of some pools; these links open in the user's browser.
 
 ## Building and installing
 
@@ -326,7 +355,7 @@ The setting `http_server` keeps its default value `https://warranty.ustarminer.c
 ```sh
 git clone -b 601a-local https://github.com/ustarminer/StarMiner.git
 cd StarMiner
-git checkout V1.0.1-rc.17-local.2
+git checkout V1.0.1-rc.17-local.3
 # put LVGL 9.3.0 into components/lvgl__lvgl/ (see BUILD.md), then:
 ./package_with_config.sh --release --non-factory --lt-upgrade 601a
 ```
@@ -341,14 +370,14 @@ Firmware built from `V1.0.1-rc.17-local.2` was tested on real 601a hardware on 2
 - voltage tuning, fan control and the fixed core voltage;
 - the installation of firmware and web files through the web interface, the refusal of damaged files, and the recovery page.
 
-The folder [`test-kit/`](./test-kit/README.md) contains test programs that run on your own computer. The device test covers 253 checks selected from that pass:
+The folder [`test-kit/`](./test-kit/README.md) contains test programs that run on your own computer. The device test covers 253 checks selected from that pass, and seven more for the changes in `V1.0.1-rc.17-local.3`:
 
 | Program | What it checks | What it needs |
 |---|---|---|
 | `test-kit/host/run.sh` | the request rules in `main/request_guard.h`, 215 cases | GCC or Clang |
-| `test-kit/emulator/run.sh` | the 23 unit tests of `test-ci/`, in the ESP32-S3 emulator | ESP-IDF v5.5.2 |
-| `test-kit/emulator/firmware.sh` | the whole firmware in the ESP32-S3 emulator, with 178 checks of the device test | ESP-IDF v5.5.2, Node.js 22 |
-| `test-kit/device/device_test.py` | a running 601a in your own network, 253 checks | Python 3 |
+| `test-kit/emulator/run.sh` | the 25 unit tests of `test-ci/`, in the ESP32-S3 emulator | ESP-IDF v5.5.2 |
+| `test-kit/emulator/firmware.sh` | the whole firmware in the ESP32-S3 emulator, with 185 checks of the device test | ESP-IDF v5.5.2, Node.js 22 |
+| `test-kit/device/device_test.py` | a running 601a in your own network, 260 checks | Python 3 |
 
 ```sh
 test-kit/host/run.sh
@@ -361,19 +390,19 @@ python3 test-kit/device/device_test.py 192.168.1.50
 
 Without further arguments, the device test only reads. The other levels change settings and put them back; the readme of the folder describes each level.
 
-On 2026-12-22 the device received its Wi-Fi settings over Bluetooth, and all levels of the device test ran on it. The result: 251 passed, 0 failed, 2 skipped.
+On 2026-12-22 the device received its Wi-Fi settings over Bluetooth, and all levels of the device test ran on it. The result: 251 passed, 0 failed, 2 skipped. On 2026-12-24 the device test ran on `V1.0.1-rc.17-local.3` with all its levels: 258 passed, 0 failed, 2 skipped. This version was also installed over the firmware `V1.0.1-rc.17`, with the two commands of [`BUILD.md`](./BUILD.md#over-the-web-interface), and all settings stayed as they were. Every check of the device test, with the answer that came back, is on [ustarminer.github.io/tests](https://ustarminer.github.io/tests/).
 
 The workflow files `build.yml` and `software-tests.yml` in `.github/workflows/` run the build of [`BUILD.md`](./BUILD.md), the 215 cases, the unit tests and the whole firmware in the emulator for each push to this branch and for each pull request to it.
 
 ## Checks on the published source
 
-- The three tags were cloned and built on 2026-12-21 in a clean container (`espressif/idf:v5.5.2` with Node.js 22), with the commands in `BUILD.md`. All three builds complete. The application images report the versions `V1.0.1-rc.17-local.2`, `V1.0.1-rc.17-local.1` and `V1.0.1-rc.10-local.1`, the project name `esp-miner` and ESP-IDF `v5.5.2`.
+- The four tags were cloned and built in a clean container (`espressif/idf:v5.5.2` with Node.js 22), with the commands in `BUILD.md`: `V1.0.1-rc.17-local.3` on 2026-12-24, the others on 2026-12-21. All four builds complete. The application images report the name of their tag as the version, the project name `esp-miner` and ESP-IDF `v5.5.2`.
 - The build changes no tracked file. After a build, `git status` lists only the LVGL folder that the build guide adds.
 - A complete image of `V1.0.1-rc.17-local.2` with the `--debug` log level was started in the ESP32-S3 emulator of Espressif (QEMU). The boot loader loads the application, and the application finds the PSRAM and reports its version.
 - Every source file that is built into the firmware was compared with the source of the firmware version. The only differences are the ones that `NOTICE.md` lists.
 - The functions of `main/request_guard.h` were run in a host test with 215 cases, compiled with the address and undefined-behaviour checks of GCC. Each correction was reviewed line by line together with the code that calls it.
 - The linked application contains no function of the ESP-IDF MQTT client.
-- The file paths, function names and constants in this readme were checked against the tree of `V1.0.1-rc.17-local.2`, and those of the test kit against this branch, with a script.
+- The file paths, function names and constants in this readme were checked against the tree of `V1.0.1-rc.17-local.3` with a script.
 
 ## Licence
 
@@ -383,4 +412,4 @@ Source location: https://github.com/ustarminer/StarMiner/tree/601a-local
 
 ## Maintainer
 
-<img src="https://github.com/satsmith.png?size=40" width="20" height="20" alt=""> Maintained by [SatSmith](https://github.com/satsmith) ([satsmith.github.io](https://satsmith.github.io)) for [StarMiner](https://github.com/ustarminer) ([ustarminer.github.io](https://ustarminer.github.io))
+<img src="https://github.com/satsmith.png?size=40" width="20" height="20" alt=""> Maintained by [SatSmith](https://github.com/satsmith) ([satsmith.github.io](https://satsmith.github.io)) for [Ustarminer](https://github.com/ustarminer) ([ustarminer.github.io](https://ustarminer.github.io))

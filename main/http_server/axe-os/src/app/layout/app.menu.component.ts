@@ -39,6 +39,7 @@ export class AppMenuComponent implements OnInit {
           { separator: true },
 
           { label: 'Whitepaper', icon: 'pi pi-fw pi-bitcoin', command: () => window.open('/bitcoin.pdf', '_blank') },
+          { label: 'Open source', icon: 'pi pi-fw pi-code', command: () => window.open('https://ustarminer.github.io/', '_blank', 'noopener,noreferrer') },
         ]
       }
     ];

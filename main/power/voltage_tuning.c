@@ -91,6 +91,7 @@ typedef struct {
     uint32_t window_error_counter, window_error_ms, window_error_end_ms, max_gap_ms;
     unsigned sample_retries;
     bool retry_pending;
+    uint32_t vout_wrong_ms; // since when the measured voltage is not the one that was set; 0: it is
     bool evaluation_confirming;
     uint32_t evaluation_window_ms;
     float last_error_percent;
@@ -756,18 +757,29 @@ static void publish_screening_point(const tuning_session_t *session)
     __atomic_store_n(&s_screening_generation, session->generation, __ATOMIC_RELEASE);
 }
 
+bool voltage_tuning_write_voltage(GlobalState *state, uint16_t voltage_mv)
+{
+    const float voltage = voltage_mv / 1000.0f;
+    for (int attempt = 0; attempt < 3; attempt++) {
+        if (attempt) vTaskDelay(pdMS_TO_TICKS(20));
+        if (VCORE_set_voltage(state, voltage) == ESP_OK &&
+            (!voltage_tuning_supported(state) || TPS546_verify_vout_command(voltage))) return true;
+    }
+    return false;
+}
+
 static uint16_t recovery_next_voltage(void *context)
 {
     tuning_recovery_context_t *recovery = context;
     tuning_session_t *session = recovery->session;
     if (recovery->overridden) return 0;
-    if (!session->search.good) return 0;
-
     uint16_t failed = session->search.voltage;
     if (session->quick_verifying) {
-        if (!session->search.upward || failed == session->ceiling) return 0;
+        // The configured voltage is the way out for both directions, and for a voltage from the memory.
+        if (failed == session->ceiling) return 0;
         session->search.voltage = session->ceiling;
     } else {
+        if (!session->search.good) return 0;
         voltage_search_result(&session->search, false);
     }
     if (session->search.phase == VT_DONE) {
@@ -822,9 +834,7 @@ static bool apply_voltage(GlobalState *state, tuning_session_t *session, uint32_
             nvs_config_voltage_target_unlock();
             return false;
         }
-        const float voltage = session->search.voltage / 1000.0f;
-        bool written = VCORE_set_voltage(state, voltage) == ESP_OK &&
-            (!voltage_tuning_supported(state) || TPS546_verify_vout_command(voltage));
+        bool written = voltage_tuning_write_voltage(state, session->search.voltage);
         nvs_config_voltage_target_unlock();
         if (!written) {
             fail("voltage_tuning=vcore_write_failed");
@@ -842,6 +852,7 @@ static bool apply_voltage(GlobalState *state, tuning_session_t *session, uint32_
     session->changed_ms = session->last_sample_ms = now;
     session->sample_retries = 0;
     session->retry_pending = false;
+    session->vout_wrong_ms = 0;
     session->evaluation_confirming = false;
     session->quick_settle_ms = recover ? TUNING_QUICK_SETTLE_MS : 0;
     session->quick_warming = false;
@@ -968,9 +979,12 @@ static bool collect_window(GlobalState *state, tuning_session_t *session, uint32
     if (session->window_open && ((int32_t)(sample.time_ms - session->window_end_ms) <= 0 ||
         (int32_t)(sample.error_time_ms - session->window_error_end_ms) <= 0)) return false;
     if (!quick && abs(VCORE_get_voltage_mv(state) - session->search.voltage) > 30) {
-        fail("voltage_tuning=vout_feedback_invalid");
+        // A reading that failed is 0. Only a voltage that stays wrong stops the miner.
+        if (!session->vout_wrong_ms) session->vout_wrong_ms = now ? now : 1;
+        else if ((uint32_t)(now - session->vout_wrong_ms) >= 5000U) fail("voltage_tuning=vout_feedback_invalid");
         return false;
     }
+    session->vout_wrong_ms = 0;
     if (session->retry_pending) {
         if (!session->sample_retries) {
             session->sample_retries = 1;
@@ -1379,9 +1393,7 @@ static void tuning_step_internal(GlobalState *state, tuning_session_t *session, 
                 nvs_config_voltage_target_unlock();
                 return;
             }
-            const float voltage = ceiling / 1000.0f;
-            const bool written = VCORE_set_voltage(state, voltage) == ESP_OK &&
-                (!voltage_tuning_supported(state) || TPS546_verify_vout_command(voltage));
+            const bool written = voltage_tuning_write_voltage(state, ceiling);
             nvs_config_voltage_target_unlock();
             if (!written) {
                 fail("voltage_tuning=frequency_prepare_failed");

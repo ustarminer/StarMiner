@@ -467,6 +467,9 @@ def validate_args(args: argparse.Namespace) -> FirmwareImage:
             reset_otadata=True,
         )
 
+    if is_ota_app_image(firmware) or read_firmware_bytes(firmware, 0x8000, 2) != b"\xaa\x50":
+        raise ValueError("这不是完整镜像（没有分区表）。esp-miner.bin 请加 --ota，www.bin 请在网页上传")
+
     return FirmwareImage(
         path=firmware,
         image_type="merged",

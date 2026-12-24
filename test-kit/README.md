@@ -6,7 +6,7 @@ This folder checks that firmware built from the branch `601a-local` behaves as t
 |---|---|---|---|
 | `host/` | the request rules in `main/request_guard.h`, 215 cases | GCC or Clang | seconds |
 | `emulator/run.sh` | the unit tests of `test-ci/` (Stratum and ASIC components) in the ESP32-S3 emulator | ESP-IDF v5.5.2 with QEMU | about 2 minutes |
-| `emulator/firmware.sh` | the whole firmware in the ESP32-S3 emulator, with 178 checks of the device tests | the same, and the web interface | about 20 minutes |
+| `emulator/firmware.sh` | the whole firmware in the ESP32-S3 emulator, with 185 checks of the device tests | the same, and the web interface | about 20 minutes |
 | `device/` | the running firmware, through its two network services | Python 3.8 or newer, a 601a that is mining | from 2 minutes to about an hour |
 
 ## Software tests
@@ -23,7 +23,7 @@ python "$IDF_PATH/tools/idf_tools.py" install qemu-xtensa
 test-kit/emulator/run.sh
 ```
 
-This builds `test-ci/`, starts it in the emulator and prints one line per test. The last line is `23 Tests 0 Failures 0 Ignored`. The build and the log are in `build/test-ci/`.
+This builds `test-ci/`, starts it in the emulator and prints one line per test. The last line is `25 Tests 0 Failures 0 Ignored`. The build and the log are in `build/test-ci/`.
 
 ### The whole firmware in the emulator
 
@@ -50,7 +50,7 @@ The device is set up, connected to your Wi-Fi and mining on its main pool. Its d
 python3 test-kit/device/device_test.py 192.168.1.50
 ```
 
-This runs the level `read`. The other levels are named after the address:
+This runs the level `read`. To run other levels, write their names after the address:
 
 | Level | Groups | What happens on the device | Time |
 |---|---|---|---|
@@ -80,7 +80,7 @@ Every line starts with `PASS`, `FAIL` or `skip`. `skip` stands for a check whose
 ### How the settings are put back
 
 - Every level except `read` asks for `yes` before it starts. `--yes` answers this question.
-- Before the first change, the kit stores the settings, the time zone and the schedule of the device in `test-kit/device/device-test-settings.json`, readable only by you. Git ignores this file. The file holds the pool addresses and pool users; it holds no password.
+- Before the first change, the kit stores the settings, the time zone and the schedule of the device in `test-kit/device/device-test-settings.json`, readable only by you. Git ignores this file. The file holds the MAC address of the miner, the pool addresses and the pool users; it holds no password.
 - After each group the kit compares all of them and puts back what differs. When the pools or the minimum fan speed were put back, it restarts the device, because the firmware reads them when it starts. A device that is asleep is switched on. The last check of a group shows the result of the group itself, before this comparison.
 - When a run is interrupted, the file stays. This command does the same comparison and puts everything back:
 

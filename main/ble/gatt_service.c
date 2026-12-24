@@ -793,7 +793,7 @@ static int parse_wifi_info(const char *src, wifi_info_t *info)
         free(stored);
     }
 
-    return 0;
+    return info->ssid[0] ? 0 : -1; // a message without a name keeps the network that is stored
 }
 
 static esp_gatt_status_t do_data_command(const uint8_t *data, uint16_t data_len)
@@ -835,6 +835,11 @@ static esp_gatt_status_t do_data_command(const uint8_t *data, uint16_t data_len)
         ESP_LOGI(GATTS_TAG, "Command received, cmd[%02x], len[%02x], value[%" PRId32 "]\n", cmd, len, value);
         ESP_LOGI(GATTS_TAG, "crc[%02x], check_crc[%02x]\n", crc, check_crc);
         if(crc == check_crc){
+            // an update goes on to its end, as with the same commands on port 10800
+            if ((cmd == ENUM_CMD_REBOOT || cmd == ENUM_CMD_REBOOT_FAULT || cmd == ENUM_CMD_RESTORE) &&
+                service->global_STATE && service->global_STATE->SYSTEM_MODULE.is_firmware_update) {
+                return ESP_GATT_BUSY;
+            }
             switch(cmd){
                 case ENUM_CMD_WIFI_STATION_REALTIME:
                                     if(len){
@@ -1061,6 +1066,7 @@ static void miner_gatts_profile_event_handler(esp_gatts_cb_event_t event, esp_ga
 
                 if (param->read.is_long) {
                     int remaining_read = (len - param->read.offset);
+                    if (remaining_read < 0) remaining_read = 0; // nothing is left behind the end
                     rsp.attr_value.len = (remaining_read) > 22 ? 22: remaining_read;
                     memcpy(rsp.attr_value.value, p + param->read.offset, rsp.attr_value.len);
                 }else{
@@ -1069,9 +1075,6 @@ static void miner_gatts_profile_event_handler(esp_gatts_cb_event_t event, esp_ga
                 }
 
         	    ESP_LOGI(GATTS_TAG, "app_id %d, i %d, code %x, is_long %s, len %d", param->reg.app_id, i, miner_get_char_code(DEVICE_INFORMATION_UUID_ID, i), param->read.is_long ? "true" : "false", rsp.attr_value.len);
-                if(len){
-                    ESP_LOG_BUFFER_HEX(GATTS_TAG, rsp.attr_value.value, rsp.attr_value.len);
-                }
                 esp_ble_gatts_send_response(gatts_if, param->read.conn_id, param->read.trans_id, ESP_GATT_OK, &rsp);
                 return;
             }
@@ -1094,6 +1097,7 @@ static void miner_gatts_profile_event_handler(esp_gatts_cb_event_t event, esp_ga
                 }
                 if (param->read.is_long) {
                     int remaining_read = (len - param->read.offset);
+                    if (remaining_read < 0) remaining_read = 0; // nothing is left behind the end
                     rsp.attr_value.len = (remaining_read) > 22 ? 22: remaining_read;
                     memcpy(rsp.attr_value.value, p + param->read.offset, rsp.attr_value.len);
                 }else{
@@ -1102,9 +1106,6 @@ static void miner_gatts_profile_event_handler(esp_gatts_cb_event_t event, esp_ga
                 }
 
         	    ESP_LOGI(GATTS_TAG, "app_id %d, i %d, code %x, is_long %s, len %d", param->reg.app_id, i, miner_get_char_code(USER_INFORMATION_UUID_ID, i), param->read.is_long ? "true" : "false", rsp.attr_value.len);
-                if(len){
-                    ESP_LOG_BUFFER_HEX(GATTS_TAG, rsp.attr_value.value, rsp.attr_value.len);
-                }
                 esp_ble_gatts_send_response(gatts_if, param->read.conn_id, param->read.trans_id, ESP_GATT_OK, &rsp);
                 return;
             }
@@ -1176,6 +1177,7 @@ static void miner_gatts_profile_event_handler(esp_gatts_cb_event_t event, esp_ga
                 }
                 if (param->read.is_long) {
                     int remaining_read = (len - param->read.offset);
+                    if (remaining_read < 0) remaining_read = 0; // nothing is left behind the end
                     rsp.attr_value.len = (remaining_read) > 22 ? 22: remaining_read;
                     memcpy(rsp.attr_value.value, p + param->read.offset, rsp.attr_value.len);
                 }else{
@@ -1184,9 +1186,6 @@ static void miner_gatts_profile_event_handler(esp_gatts_cb_event_t event, esp_ga
                 }
 
         	    ESP_LOGI(GATTS_TAG, "app_id %d, i %d, code %x, is_long %s, len %d", param->reg.app_id, i, miner_get_char_code(USER_DATA_UUID_ID, i), param->read.is_long ? "true" : "false", rsp.attr_value.len);
-                if(len){
-                    ESP_LOG_BUFFER_HEX(GATTS_TAG, rsp.attr_value.value, rsp.attr_value.len);
-                }
                 esp_ble_gatts_send_response(gatts_if, param->read.conn_id, param->read.trans_id, ESP_GATT_OK, &rsp);
                 return;
             }
@@ -1269,7 +1268,6 @@ static void miner_gatts_profile_event_handler(esp_gatts_cb_event_t event, esp_ga
             const uint8_t *src = param->write.value;
             uint16_t wlen = param->write.len;
         	ESP_LOGI(GATTS_TAG, "ud write len=%u, app_id %d, code %x", wlen, param->reg.app_id, miner_get_char_code(USER_DATA_UUID_ID, 5));
-            ESP_LOG_BUFFER_HEX(GATTS_TAG, src, wlen);
 		    status = do_data_command(src, wlen);
         }
 
@@ -1285,7 +1283,6 @@ static void miner_gatts_profile_event_handler(esp_gatts_cb_event_t event, esp_ga
         }
         ESP_LOGI(GATTS_TAG, "EXEC Write event, conn_id %d, trans_id %d, handle %d, offset %d, need_rsp %s, is_prep %s, len %d",
                  param->write.conn_id, param->write.trans_id, param->write.handle, param->write.offset, param->write.need_rsp ? "true" : "false", param->write.is_prep ? "true" : "false", param->write.len);
-        ESP_LOG_BUFFER_HEX(GATTS_TAG, service->write_buffer, service->write_buffer_len);
 	    //if (param->write.need_rsp) 
         {
 	        esp_ble_gatts_send_response(gatts_if, param->write.conn_id, param->write.trans_id, status, NULL);
@@ -1421,7 +1418,7 @@ static void heart_gatts_profile_event_handler(esp_gatts_cb_event_t event, esp_ga
             }
         }
         if (param->write.need_rsp) {
-            esp_ble_gatts_send_response(gatts_if, param->write.conn_id, param->write.trans_id, ESP_GATT_OK, NULL);
+            esp_ble_gatts_send_response(gatts_if, param->write.conn_id, param->write.trans_id, param->write.is_prep ? ESP_GATT_REQ_NOT_SUPPORTED : ESP_GATT_OK, NULL);
         }
         break; }
     case ESP_GATTS_SET_ATTR_VAL_EVT:

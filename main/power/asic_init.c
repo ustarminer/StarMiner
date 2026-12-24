@@ -240,6 +240,7 @@ uint8_t asic_initialize(GlobalState *GLOBAL_STATE, asic_init_mode_t mode, uint32
         goto failed;
     }
     GLOBAL_STATE->ASIC_initalized = true;
+    GLOBAL_STATE->SYSTEM_MODULE.asic_status = NULL; // what was wrong before is over
     
     if (stabilization_delay_ms > 0) {
         ESP_LOGI(TAG, "Waiting %u ms for tasks to stabilize...", stabilization_delay_ms);
@@ -335,8 +336,7 @@ esp_err_t asic_reconfigure_for_tuning(GlobalState *state, AsicTuningTarget *targ
         ESP_LOGI(TAG, "Tuning recovery: voltage=%u mV recovery_freq=%.2f MHz asic_temp_before=%.2f C",
                  target->voltage_mv, target->frequency, ordinary_voltage_change ? start_temperature : NAN);
         if (changing_frequency && !switched_off) err = asic_hold_reset_low_for_tuning();
-        if (err == ESP_OK) err = VCORE_set_voltage(state, voltage);
-        if (err == ESP_OK && !TPS546_verify_vout_command(voltage)) err = ESP_FAIL;
+        if (err == ESP_OK && !voltage_tuning_write_voltage(state, target->voltage_mv)) err = ESP_FAIL;
         if (err == ESP_OK) target->written_mv = target->voltage_mv;
         nvs_config_voltage_target_unlock();
         if (err != ESP_OK) goto done;
@@ -368,7 +368,11 @@ esp_err_t asic_reconfigure_for_tuning(GlobalState *state, AsicTuningTarget *targ
             break;
         }
         POWER_MANAGEMENT_set_tuning_fan_recovery(false, NAN);
-        if (asic_handle_frequency_failure(state)) { err = ESP_FAIL; goto done; }
+        if (asic_handle_frequency_failure(state)) {
+            // A live overheat belongs to the power task, which cools down and starts again. It is no failure of the tuning.
+            err = state->POWER_MANAGEMENT_MODULE.disabled ? ESP_FAIL : ESP_ERR_INVALID_STATE;
+            goto done;
+        }
 
         // Leave runtime I/O paused until the next candidate restores the chip.
         const AsicTuningTarget attempt = *target;

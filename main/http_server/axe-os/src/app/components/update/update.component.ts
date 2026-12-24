@@ -1,5 +1,5 @@
-import { Component, ElementRef, HostListener, ViewChild } from '@angular/core';
-import { Observable, switchMap, shareReplay, timer, distinctUntilChanged, finalize } from 'rxjs';
+import { Component, HostListener, ViewChild } from '@angular/core';
+import { catchError, distinctUntilChanged, EMPTY, exhaustMap, finalize, Observable, shareReplay, switchMap, take, timeout, timer } from 'rxjs';
 import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { ToastrService } from 'ngx-toastr';
 import { LoadingService } from 'src/app/services/loading.service';
@@ -23,12 +23,7 @@ export class UpdateComponent {
   public pendingUpgradeType: UpgradeTarget | null = null;
   public pendingUpgradeFile: File | null = null;
   public upgradeInProgress = false;
-  public readonly upgradesDisabled = true;
 
-  @ViewChild('firmwareInput') firmwareInput!: ElementRef<HTMLInputElement>;
-  @ViewChild('websiteInput') websiteInput!: ElementRef<HTMLInputElement>;
-
-  @ViewChild('compatibilityModal') compatibilityModal!: ModalComponent;
   @ViewChild('confirmUpgradeModal') confirmUpgradeModal!: ModalComponent;
 
   constructor(
@@ -59,8 +54,8 @@ export class UpdateComponent {
             this.firmwareUpdateProgress = Math.round((event.loaded / (event.total as number)) * 100);
           } else if (event.type === HttpEventType.Response) {
             if (event.ok) {
-              this.toastrService.success('Firmware updated. Device has been successfully restarted.');
-
+              this.toastrService.success('Firmware updated. This page will reload when the miner is back.');
+              this.reloadWhenBack();
             } else {
               this.toastrService.error(event.statusText);
             }
@@ -91,10 +86,8 @@ export class UpdateComponent {
             this.websiteUpdateProgress = Math.round((event.loaded / (event.total as number)) * 100);
           } else if (event.type === HttpEventType.Response) {
             if (event.ok) {
-              this.toastrService.success('AxeOS updated. The page will reload in a few seconds.');
-              setTimeout(() => {
-                window.location.reload();
-              }, 2000);
+              this.toastrService.success('AxeOS updated. This page will reload when the miner is back.');
+              this.reloadWhenBack();
             } else {
               this.toastrService.error(event.statusText);
             }
@@ -112,42 +105,21 @@ export class UpdateComponent {
       });
   }
 
-  public requestBrowse(type: UpgradeTarget): void {
-    if (this.upgradesDisabled || this.upgradeInProgress) {
-      return;
-    }
-
-    this.pendingUpgradeType = type;
-    this.pendingUpgradeFile = null;
-    this.compatibilityModal.isVisible = true;
+  /** After both kinds of update the miner restarts, one second after its answer. So wait a little, and then ask until it is there again. */
+  private reloadWhenBack(): void {
+    timer(4000, 2000).pipe(
+      exhaustMap(() => this.systemService.getInfo().pipe(timeout(5000), catchError(() => EMPTY))),
+      take(1)
+    ).subscribe(() => this.reload());
   }
 
-  public confirmBrowse(): void {
-    if (this.upgradesDisabled || this.upgradeInProgress) {
-      return;
-    }
-
-    const type = this.pendingUpgradeType;
-    this.compatibilityModal.isVisible = false;
-
-    if (type === 'firmware') {
-      this.firmwareInput.nativeElement.click();
-      return;
-    }
-
-    if (type === 'website') {
-      this.websiteInput.nativeElement.click();
-    }
-  }
-
-  public cancelCompatibilityNotice(): void {
-    this.pendingUpgradeType = null;
-    this.pendingUpgradeFile = null;
-    this.compatibilityModal.isVisible = false;
+  /** A method of its own, so that a test can watch it. */
+  public reload(): void {
+    window.location.reload();
   }
 
   public onFileSelected(type: UpgradeTarget, event: Event): void {
-    if (this.upgradesDisabled || this.upgradeInProgress) {
+    if (this.upgradeInProgress) {
       return;
     }
 
@@ -173,7 +145,7 @@ export class UpdateComponent {
   }
 
   public confirmUpgrade(): void {
-    if (this.upgradesDisabled || this.upgradeInProgress) {
+    if (this.upgradeInProgress) {
       return;
     }
 

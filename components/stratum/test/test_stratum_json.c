@@ -181,3 +181,24 @@ TEST_CASE("Parse stratum result alternative error", "[stratum]")
     TEST_ASSERT_FALSE(stratum_api_v1_message.response_success);
     TEST_ASSERT_EQUAL_STRING("Above target 2", stratum_api_v1_message.error_str);
 }
+
+TEST_CASE("A message without the parameters that it needs is left out", "[stratum]")
+{
+    static const char *const messages[] = {
+        "{\"id\":null,\"method\":\"mining.notify\",\"params\":[\"1b4c3d9041\",\"00\",\"00\"]}",
+        "{\"id\":null,\"method\":\"mining.notify\",\"params\":[\"1b4c3d9041\",\"00\",\"00\",\"00\",[7],\"20000004\",\"1705c739\",\"64495522\",false]}",
+        "{\"id\":null,\"method\":\"mining.notify\"}",
+        "{\"id\":null,\"method\":\"mining.set_difficulty\",\"params\":[]}",
+        "{\"id\":null,\"method\":\"mining.set_version_mask\",\"params\":[5]}",
+        "{\"id\":null,\"method\":\"mining.set_extranonce\",\"params\":[\"e9695791\"]}",
+        "{\"id\":2,\"result\":[[],null,4],\"error\":null}",
+        "{\"id\":2,\"result\":[[],\"e9695791\",-4],\"error\":null}",
+        "{\"id\":1,\"result\":{\"version-rolling\":true,\"version-rolling.mask\":7},\"error\":null}",
+        "",
+    };
+    StratumApiV1Message stratum_api_v1_message = {};
+    for (size_t i = 0; i < sizeof(messages) / sizeof(messages[0]); i++) {
+        STRATUM_V1_parse(&stratum_api_v1_message, messages[i]);
+        TEST_ASSERT_EQUAL_MESSAGE(STRATUM_UNKNOWN, stratum_api_v1_message.method, messages[i]);
+    }
+}

@@ -217,7 +217,9 @@ static void validate_update(const GlobalState *state, VoltageTuningMode mode, ui
         else config->ceiling = (uint16_t)config->ceiling_item->valueint;
     }
     if (config->fixed_item) {
-        if (!valid_u16_setting(config->fixed_item, 1, max_mv, !normal)) errors[FIXED_VOLTAGE] = "invalid_value";
+        const bool regulated = voltage_tuning_supported(state); // outside of its limits, the regulator refuses
+        if (!valid_u16_setting(config->fixed_item, regulated ? lower : 1, regulated && upper < max_mv ? upper : max_mv, !normal))
+            errors[FIXED_VOLTAGE] = "invalid_value";
         else config->fixed_voltage = (uint16_t)config->fixed_item->valueint;
     }
     if (config->frequency_item) {

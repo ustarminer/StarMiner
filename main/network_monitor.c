@@ -1082,7 +1082,8 @@ static void block_confirm_poll(network_monitor_ctx_t *ctx, uint64_t now, bool re
     uint32_t tip_height = 0;
     int rc = query_tip_height(ctx, &tip_height, &http_status);
     if (rc != 0) {
-        block->next_tip_check_ms = now + BLOCK_CONFIRM_RETRY_INTERVAL_MS;
+        // without a block of our own to look for, there is no hurry
+        block->next_tip_check_ms = now + (active_candidate ? BLOCK_CONFIRM_RETRY_INTERVAL_MS : BLOCK_CONFIRM_REGULAR_INTERVAL_MS);
         for (size_t i = 0; i < BLOCK_CONFIRM_CANDIDATE_RING_SIZE; i++) {
             block_candidate_state_t *candidate = &block->candidates[i];
             if (!block_candidate_active(candidate)) {

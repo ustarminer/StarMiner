@@ -472,9 +472,9 @@ static void decode_mining_notification(GlobalState * GLOBAL_STATE, mining_notify
         GLOBAL_STATE->block_height = block_height;
     }
 
-    size_t scriptsig_length = scriptsig_len - 1 - block_height_len;
+    int scriptsig_length = scriptsig_len - 1 - block_height_len; // less than zero when the pool contradicts itself
     if (coinbase_1_len - coinbase_1_offset < scriptsig_len - 1 - block_height_len) {
-        scriptsig_length -= (strlen(GLOBAL_STATE->extranonce_str) / 2) + GLOBAL_STATE->extranonce_2_len;
+        scriptsig_length -= (int)(strlen(GLOBAL_STATE->extranonce_str) / 2) + GLOBAL_STATE->extranonce_2_len;
     }
     if (scriptsig_length <= 0) return;
     
@@ -490,7 +490,10 @@ static void decode_mining_notification(GlobalState * GLOBAL_STATE, mining_notify
 
     int coinbase_2_tag_len = scriptsig_length - coinbase_1_tag_len;
 
-    if (coinbase_2_len < coinbase_2_tag_len) return;
+    if (coinbase_2_len < coinbase_2_tag_len) {
+        free(scriptsig);
+        return;
+    }
     
     if (coinbase_2_tag_len > 0) {
         hex2bin(mining_notification->coinbase_2, (uint8_t *) scriptsig + coinbase_1_tag_len, coinbase_2_tag_len);
@@ -701,7 +704,10 @@ void stratum_task(void * pvParameters)
             STRATUM_V1_parse(&stratum_api_v1_message, line);
             free(line);
 
-            if (stratum_api_v1_message.method == MINING_NOTIFY) {
+            if (stratum_api_v1_message.method == MINING_NOTIFY && GLOBAL_STATE->extranonce_str == NULL) {
+                // there is no work before the answer to mining.subscribe
+                STRATUM_V1_free_mining_notify(stratum_api_v1_message.mining_notification);
+            } else if (stratum_api_v1_message.method == MINING_NOTIFY) {
                 stratum_api_v1_message.mining_notification->is_other_coin = connection_is_other_coin;
                 GLOBAL_STATE->SYSTEM_MODULE.work_received++;
                 SelfTestModule *self_test = &GLOBAL_STATE->SELF_TEST_MODULE;
@@ -718,8 +724,9 @@ void stratum_task(void * pvParameters)
                     mining_notify * next_notify_json_str = (mining_notify *) queue_dequeue(&GLOBAL_STATE->stratum_queue);
                     STRATUM_V1_free_mining_notify(next_notify_json_str);
                 }
-                queue_enqueue(&GLOBAL_STATE->stratum_queue, stratum_api_v1_message.mining_notification);
+                // The task that makes the jobs frees the notification, so it is read before it goes there.
                 decode_mining_notification(GLOBAL_STATE, stratum_api_v1_message.mining_notification);
+                queue_enqueue(&GLOBAL_STATE->stratum_queue, stratum_api_v1_message.mining_notification);
             } else if (stratum_api_v1_message.method == MINING_SET_DIFFICULTY) {
                 ESP_LOGI(TAG, "Set pool difficulty: %ld", stratum_api_v1_message.new_difficulty);
                 GLOBAL_STATE->pool_difficulty = stratum_api_v1_message.new_difficulty;

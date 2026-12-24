@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "http_client.h"
+#include "network_monitor.h"
 #include "http_client_internal.h"
 
 static http_result_t http_client_not_started(void)
@@ -72,6 +73,7 @@ bool http_client_get_diagnostics(http_client_diagnostics_t *out)
     }
     memset(out, 0, sizeof(*out));
     out->status = HTTP_CLIENT_STATUS_OFFLINE;
+    network_monitor_get_dns_probe_snapshot(&out->dns_probe);
     return false;
 }
 

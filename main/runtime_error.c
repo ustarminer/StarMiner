@@ -817,7 +817,8 @@ static void runtime_error_update_locked(GlobalState *state, const runtime_error_
                                      mining_gate,
                                      mining_gate,
                                      service_gate,
-                                     !state->SYSTEM_MODULE.sleep_mode_active,
+                                     !state->SYSTEM_MODULE.sleep_mode_active && !state->POWER_MANAGEMENT_MODULE.disabled &&
+                                         !startup_cooling_is_starting(state), // only then is the status read
                                      now);
 }
 

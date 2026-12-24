@@ -307,7 +307,8 @@ void BAP_handle_settings(const char *parameter, const char *value) {
             {
                 uint16_t target_voltage_mv = (uint16_t)atoi(value);
 
-                if (target_voltage_mv < 700 || target_voltage_mv > 1400) {
+                if (target_voltage_mv < 700 || target_voltage_mv > 1400 ||
+                    (voltage_tuning_supported(bap_global_state) && target_voltage_mv < voltage_tuning_hardware_floor())) {
                     ESP_LOGE(TAG, "Invalid voltage value: %d mV (valid range: 700-1400 mV)", target_voltage_mv);
                     BAP_send_message(BAP_CMD_ERR, parameter, "invalid_range");
                     return;

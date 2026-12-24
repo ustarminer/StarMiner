@@ -33,8 +33,7 @@ int log_to_queue(const char *format, va_list args)
     char *log_buffer = (char *)heap_caps_malloc(needed_size * sizeof(char), MALLOC_CAP_SPIRAM);
     if (log_buffer) memset(log_buffer, 0, needed_size * sizeof(char));
     if (log_buffer == NULL) {
-        ESP_LOGE(TAG, "Failed to allocate memory for log buffer");
-        return 0;
+        return 0; // without a log line: this function writes the log
     }
 
     // Format the string into the allocated buffer
@@ -56,8 +55,7 @@ int log_to_queue(const char *format, va_list args)
 
     // Send to queue for WebSocket broadcasting
     if (xQueueSendToBack(log_queue, &log_buffer, pdMS_TO_TICKS(100)) != pdPASS) {
-        ESP_LOGW(TAG, "Failed to send log to queue, freeing buffer");
-        free(log_buffer);
+        free(log_buffer); // the page is behind, so it does not get this line
     }
 
     return 0;

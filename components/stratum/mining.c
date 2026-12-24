@@ -50,7 +50,12 @@ void calculate_coinbase_tx_hash(const char *coinbase_1, const char *coinbase_2, 
 
     size_t coinbase_tx_bin_len = (len1 + len2 + len3 + len4) / 2;
 
-    uint8_t coinbase_tx_bin[coinbase_tx_bin_len];
+    // A coinbase that pays many addresses is larger than the stack of a task.
+    uint8_t *coinbase_tx_bin = heap_caps_malloc_prefer(coinbase_tx_bin_len + 1, 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT, MALLOC_CAP_8BIT);
+    if (!coinbase_tx_bin) {
+        memset(dest, 0, 32);
+        return;
+    }
 
     size_t bin_offset = 0;
     bin_offset += hex2bin(coinbase_1, coinbase_tx_bin + bin_offset, coinbase_tx_bin_len - bin_offset);
@@ -59,6 +64,7 @@ void calculate_coinbase_tx_hash(const char *coinbase_1, const char *coinbase_2, 
     bin_offset += hex2bin(coinbase_2, coinbase_tx_bin + bin_offset, coinbase_tx_bin_len - bin_offset);
 
     double_sha256_bin(coinbase_tx_bin, coinbase_tx_bin_len, dest);
+    free(coinbase_tx_bin);
 }
 
 void calculate_merkle_root_hash(const uint8_t coinbase_tx_hash[32], const uint8_t merkle_branches[][32], const int num_merkle_branches, uint8_t dest[32])

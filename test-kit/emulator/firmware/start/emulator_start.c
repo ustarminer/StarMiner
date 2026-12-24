@@ -35,6 +35,7 @@
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_private/esp_timer_private.h"
+#include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/idf_additions.h"
 #include "freertos/task.h"
@@ -84,6 +85,15 @@ static void on_network(void *context, esp_event_base_t base, int32_t id, void *d
     }
 }
 
+/* A real chip resets its network hardware when it restarts. This card would go on, and write what
+ * comes in to a memory that belongs to the next start already. */
+static esp_eth_handle_t s_card;
+
+static void stop_network(void)
+{
+    esp_eth_stop(s_card);
+}
+
 /* The network card of the emulator takes the place of the Wi-Fi. */
 static void start_network(void)
 {
@@ -97,12 +107,12 @@ static void start_network(void)
     phy_config.reset_gpio_num = -1;
     phy_config.autonego_timeout_ms = 100;
     const esp_eth_config_t eth_config = ETH_DEFAULT_CONFIG(esp_eth_mac_new_openeth(&mac_config), esp_eth_phy_new_dp83848(&phy_config));
-    esp_eth_handle_t eth = NULL;
-    ESP_ERROR_CHECK(esp_eth_driver_install(&eth_config, &eth));
-    ESP_ERROR_CHECK(esp_netif_attach(netif, esp_eth_new_netif_glue(eth)));
+    ESP_ERROR_CHECK(esp_eth_driver_install(&eth_config, &s_card));
+    ESP_ERROR_CHECK(esp_netif_attach(netif, esp_eth_new_netif_glue(s_card)));
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, on_network, NULL));
     ESP_ERROR_CHECK(esp_event_handler_register(ETH_EVENT, ESP_EVENT_ANY_ID, on_network, NULL));
-    ESP_ERROR_CHECK(esp_eth_start(eth));
+    ESP_ERROR_CHECK(esp_eth_start(s_card));
+    ESP_ERROR_CHECK(esp_register_shutdown_handler(stop_network));
 }
 
 void __wrap_app_main(void)

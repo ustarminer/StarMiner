@@ -4,18 +4,19 @@ This is a modified version of ESP-Miner (https://github.com/bitaxeorg/ESP-Miner)
 licensed under the GNU General Public License v3.0 (see LICENSE).
 It is not the official Bitaxe firmware.
 
-- Version: `V1.0.1-rc.17-local.2`, the local edition of StarMiner firmware `V1.0.1-rc.17` with corrections
+- Version: `V1.0.1-rc.17-local.3`, the local edition of Ustarminer firmware `V1.0.1-rc.17` with corrections and the update page
 - Based on upstream ESP-Miner commit `cebfd1ae` (2025-12-24, v2.13.0b1 + 10 commits)
-- Modified by the StarMiner firmware team between 2026-01-07 and 2026-11-27
+- Modified by the Ustarminer (formerly StarMiner) firmware team between 2026-01-07 and 2026-12-24
 - Source commit of `V1.0.1-rc.17` in the development repository: `3611084d`
 - Local edition prepared on 2026-12-21
 - Test kit and workflow files prepared on 2026-12-22
-- Readme, build guide, test kit and workflow files: branch `601a-local` of https://github.com/ustarminer/StarMiner
+- `V1.0.1-rc.17-local.3` prepared on 2026-12-24
+- Branch `601a-local` of https://github.com/ustarminer/StarMiner
 
 ## Local edition
 
-The local edition is made from the source of StarMiner firmware `V1.0.1-rc.17` and runs without the
-StarMiner cloud service. It contains the Bluetooth setup service, the local TCP service on port
+The local edition is made from the source of Ustarminer firmware `V1.0.1-rc.17` and runs without the
+cloud service. It contains the Bluetooth setup service, the local TCP service on port
 10800, AxeOS, voltage tuning, hardware revision detection and the factory test code.
 The device does not register with or log in to a cloud service, and it opens no MQTT session.
 
@@ -28,8 +29,43 @@ Compared with the source of `V1.0.1-rc.17`:
   service returns. The two request builders used for registration are removed from it, and
   `http_client_internal.h` keeps the log macros and the prototypes this file needs.
 - `main/CMakeLists.txt` lists the two placeholder files in place of the removed sources.
-- The next section lists the corrections of this version. Every other source file that is
-  built into the firmware is unchanged.
+- The next two sections list the changes and corrections of this version. Every other source file
+  that is built into the firmware is unchanged.
+
+## Changes in `V1.0.1-rc.17-local.3`
+
+`V1.0.1-rc.17-local.3` is `V1.0.1-rc.17-local.2` with the readme, the build guide, the test kit and the workflow files
+of the branch, and with these changes in the firmware:
+
+- `main/http_server/axe-os/src/app/components/update/`: the page `Update` of AxeOS is available. It installs `www.bin` and
+  `esp-miner.bin` of a Ustarminer release or of your own build, says which files belong on this miner, and reloads
+  when the miner is back.
+- `main/http_server/axe-os/src/app/layout/app.menu.component.ts` and `main/http_server/recovery_page.html`: a link to
+  https://ustarminer.github.io.
+- `main/tcp_service/tcp_handler.c`: a `POST` request whose body is not JSON is refused.
+- `main/http_server/http_server.c`: a request is refused when its `Origin` header cannot be read, or when it does not
+  come from an IPv4 address.
+- `CMakeLists.txt` sets the nesting limit of the JSON parser to 16 levels.
+- `main/ble/gatt_service.c`: a read that starts past the end of a value returns nothing, and the heart rate value
+  takes short writes only.
+- `components/stratum/stratum_api.c`, `components/stratum/mining.c` and `main/tasks/stratum_task.c`: a message from a
+  pool is read when it has the parameters that it needs, and a coinbase that pays many addresses fits.
+- `main/system.c`: the list of reasons for rejected shares has ten entries.
+- `main/power/` and `main/bap/bap_handlers.c`: transfers to the regulator and to the fan are repeated when they fail once,
+  an overheat during the voltage tuning is followed by the cooling and a new start, and a core voltage outside the
+  limits of the regulator is refused.
+- `components/connect/connect.c`: the name servers of the router are used. `main/network_monitor.c` asks for the height of
+  the block chain every ten minutes. `main/http_client/` returns the result of the name server test.
+- `main/display.c`, `main/display.h`, `main/screen.c` and `main/runtime_error.c`: the miner starts without a display, and
+  the status of the regulator is used while it is read.
+- `main/http_server/axe-os/src/app/components/edit/edit.component.ts` and
+  `main/http_server/axe-os/src/app/components/system/system.component.ts`: settings can be saved after an overheat, and
+  the network panel of the page `System` keeps updating after a request without an answer.
+- `main/factory/factory_command_query.c`: the answers hold `*****` in place of the Wi-Fi password.
+- `tools/flash_esp32s3_firmware.py` accepts a complete image and nothing else when `--ota` is not given. `tools/upload2device.py`
+  waits for the restart after the web files.
+- `main/ble/gatt_service.c` logs the command and the size of a message, and no longer its bytes. `main/http_server/websocket.c`
+  leaves out a line that the log page has no room for.
 
 ## Corrections in `V1.0.1-rc.17-local.2`
 
@@ -55,7 +91,7 @@ Compared with the source of `V1.0.1-rc.17`:
 
 ## Files changed relative to upstream `cebfd1ae`
 
-121 added, 115 modified, 10 deleted on the branch `601a-local`. The tag `V1.0.1-rc.17-local.2` counts 103, 114 and 11.
+121 added, 119 modified, 10 deleted.
 
 ```
 M	.github/workflows/build.yml
@@ -94,6 +130,7 @@ M	components/stratum/include/stratum_api.h
 M	components/stratum/mining.c
 M	components/stratum/stratum_api.c
 M	components/stratum/test/test_mining.c
+M	components/stratum/test/test_stratum_json.c
 M	config-601.cvs
 A	config-601a.cvs
 A	config-601x.cvs
@@ -179,6 +216,7 @@ M	main/http_server/axe-os/src/app/components/system/system.component.spec.ts
 M	main/http_server/axe-os/src/app/components/system/system.component.ts
 M	main/http_server/axe-os/src/app/components/update/update.component.html
 M	main/http_server/axe-os/src/app/components/update/update.component.scss
+M	main/http_server/axe-os/src/app/components/update/update.component.spec.ts
 M	main/http_server/axe-os/src/app/components/update/update.component.ts
 M	main/http_server/axe-os/src/app/guards/ap-mode.guard.ts
 M	main/http_server/axe-os/src/app/layout/app.menu.component.ts
@@ -194,6 +232,7 @@ A	main/http_server/axe-os/src/models/runtime-error-display.ts
 M	main/http_server/http_server.c
 M	main/http_server/http_server.h
 M	main/http_server/openapi.yaml
+M	main/http_server/recovery_page.html
 M	main/http_server/websocket.c
 M	main/input.c
 M	main/input.h
@@ -304,4 +343,5 @@ A	test-kit/emulator/run.sh
 A	test-kit/host/run.sh
 A	test-kit/host/test_request_guard.c
 A	tools/flash_esp32s3_firmware.py
+M	tools/upload2device.py
 ```

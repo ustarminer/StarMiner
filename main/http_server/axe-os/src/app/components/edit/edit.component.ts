@@ -424,6 +424,9 @@ export class EditComponent implements OnInit, OnDestroy, OnChanges {
     if (form.stratumPassword === '*****') {
       delete form.stratumPassword;
     }
+    if (form['overheat_mode']) {
+      delete form['overheat_mode']; // a warning of the miner; only the button that ends it sends something
+    }
     if (form.voltageTuningEnabled === false) {
       delete form.vtSearchDirection;
       delete form.vtMinVoltageMv;

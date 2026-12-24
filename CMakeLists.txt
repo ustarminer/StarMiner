@@ -39,5 +39,8 @@ file(WRITE "${PROJECT_CERT_BUNDLE}" "${PROJECT_CERT_BUNDLE_CONTENT}")
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
+# The JSON texts that this firmware reads have up to five levels. This is the limit of the parser.
+idf_build_set_property(COMPILE_DEFINITIONS "CJSON_NESTING_LIMIT=16" APPEND)
+
 
 project(esp-miner)

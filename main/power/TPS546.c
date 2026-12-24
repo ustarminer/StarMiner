@@ -382,6 +382,21 @@ static uint16_t float_2_slinear11(float value)
 }
 
 /**
+ * @brief Reads VOUT_MODE, which holds the exponent of all voltages
+ * The regulator does not change it: when it cannot be read, the one from before is right
+ */
+static uint8_t read_vout_mode(void)
+{
+    static uint8_t last = 0x97; // from the data sheet: the exponent is -9
+    uint8_t mode;
+
+    if (smb_read_byte(PMBUS_VOUT_MODE, &mode) == ESP_OK) {
+        last = mode;
+    }
+    return last;
+}
+
+/**
  * @brief Convert a ULINEAR16 value into a float
  * the exponent comes from the VOUT_MODE bits[4..0]
  * stored in twos-complement
@@ -390,11 +405,9 @@ static uint16_t float_2_slinear11(float value)
  */
 static float ulinear16_2_float(uint16_t value)
 {
-    uint8_t voutmode;
+    const uint8_t voutmode = read_vout_mode();
     int exponent;
     float result;
-
-    smb_read_byte(PMBUS_VOUT_MODE, &voutmode);
 
     if (voutmode & 0x10) {
         // exponent is negative
@@ -415,11 +428,10 @@ static float ulinear16_2_float(uint16_t value)
 */
 static uint16_t float_2_ulinear16(float value)
 {
-    uint8_t voutmode;
+    const uint8_t voutmode = read_vout_mode();
     float exponent;
     uint16_t result;
 
-    smb_read_byte(PMBUS_VOUT_MODE, &voutmode);
     if (voutmode & 0x10) {
         // exponent is negative
         exponent = -1 * ((~voutmode & 0x1F) + 1);

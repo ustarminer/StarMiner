@@ -389,6 +389,10 @@ esp_err_t is_network_allowed(httpd_req_t * req)
         return ESP_FAIL;
     }
 
+    // An IPv4 address comes in as ::ffff:a.b.c.d. The private ranges below are ranges of IPv4 addresses.
+    if (addr.sin6_addr.un.u32_addr[0] != 0 || addr.sin6_addr.un.u32_addr[1] != 0 || addr.sin6_addr.un.u32_addr[2] != htonl(0xFFFF)) {
+        return ESP_FAIL;
+    }
     uint32_t request_ip_addr = addr.sin6_addr.un.u32_addr[3];
 
     // // Convert to IPv6 string
@@ -400,7 +404,11 @@ esp_err_t is_network_allowed(httpd_req_t * req)
     // Attempt to get the Origin header.
     char origin[128];
     uint32_t origin_ip_addr;
-    if (httpd_req_get_hdr_value_str(req, "Origin", origin, sizeof(origin)) == ESP_OK) {
+    esp_err_t origin_err = httpd_req_get_hdr_value_str(req, "Origin", origin, sizeof(origin));
+    if (origin_err != ESP_OK && origin_err != ESP_ERR_NOT_FOUND) {
+        return ESP_FAIL; // there is one, and it cannot be read
+    }
+    if (origin_err == ESP_OK) {
         ESP_LOGD(CORS_TAG, "Origin header: %s", origin);
         origin_ip_addr = extract_origin_ip_addr(origin);
     } else {
@@ -764,7 +772,7 @@ bool check_settings_and_update(const cJSON * const root)
             }
         }
 
-        if (key == NVS_CONFIG_DISPLAY && get_display_config(item->valuestring) == NULL) {
+        if (key == NVS_CONFIG_DISPLAY && cJSON_IsString(item) && get_display_config(item->valuestring) == NULL) {
             ESP_LOGW(TAG, "Invalid display config: '%s'", item->valuestring);
             result = false;
         }

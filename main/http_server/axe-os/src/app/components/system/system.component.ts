@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { Observable, Subject, combineLatest, switchMap, shareReplay, first, takeUntil, map, timer } from 'rxjs';
+import { EMPTY, Observable, Subject, catchError, combineLatest, switchMap, shareReplay, first, takeUntil, map, timer } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ToastrService } from 'ngx-toastr';
 import { SystemService } from 'src/app/services/system.service';
@@ -58,7 +58,7 @@ export class SystemComponent implements OnInit, OnDestroy {
     );
 
     this.networkDiagnostics$ = timer(0, 5000).pipe(
-      switchMap(() => this.systemService.getNetworkDiagnostics()),
+      switchMap(() => this.systemService.getNetworkDiagnostics().pipe(catchError(() => EMPTY))), // the next one comes in 5 s
       shareReplay({ refCount: true, bufferSize: 1 })
     );
 

@@ -265,7 +265,7 @@ class Service:
         lines += ['%s: %s' % pair for pair in headers]
         data = b''
         if body is not None:
-            data = json.dumps(body).encode('utf-8')
+            data = body if isinstance(body, bytes) else json.dumps(body).encode('utf-8')
             lines += ['Content-Type: application/json', 'Content-Length: %d' % len(data)]
         lines.append('Connection: close')
         return self.exchange(('\r\n'.join(lines) + '\r\n\r\n').encode('ascii') + data)

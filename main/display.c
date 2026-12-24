@@ -38,6 +38,7 @@ static esp_lcd_panel_io_handle_t panel_io_handle = NULL;
 static lv_display_t *lvgl_display_handle = NULL;
 static bool display_state_on = false;
 static bool lvgl_port_active = false;
+static bool display_ready = false;
 static bool lvgl_display_port_added = false;
 static esp_err_t (*panel_draw_bitmap)(esp_lcd_panel_t *, int, int, int, int, const void *);
 static bool display_retry_pending = false;
@@ -155,6 +156,11 @@ static void my_log_cb(lv_log_level_t level, const char * buf)
     }
 }
 
+bool display_is_ready(void)
+{
+    return display_ready;
+}
+
 esp_err_t display_init(void * pvParameters)
 {
     GlobalState * GLOBAL_STATE = (GlobalState *) pvParameters;
@@ -171,6 +177,7 @@ esp_err_t display_init(void * pvParameters)
         lvgl_port_active = true;
         lvgl_display_handle = lv_display_create(1, 1);
         lvgl_display_port_added = false;
+        display_ready = true;
         return ESP_OK;
     }
 
@@ -324,6 +331,7 @@ esp_err_t display_init(void * pvParameters)
 
     ESP_LOGI(TAG, "Display init success!");
 
+    display_ready = true;
     return ESP_OK;
 }
 

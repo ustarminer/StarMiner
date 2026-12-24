@@ -1567,6 +1567,11 @@ esp_err_t screen_start(void * pvParameters)
 {
     screen_upgrade_deinit = false;
 
+    if (!display_is_ready()) {
+        ESP_LOGW(TAG, "The display has not started, so there is no screen");
+        return ESP_OK;
+    }
+
     if (lvgl_port_lock(0)) {
         // screen_chars = lv_display_get_horizontal_resolution(NULL) / 6;
         screen_lines = lv_display_get_vertical_resolution(NULL) / 8;

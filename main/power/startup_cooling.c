@@ -167,7 +167,11 @@ bool startup_cooling_poll(GlobalState *state)
     }
 
     pm->fan_perc = 100;
-    if (Thermal_set_fan_percent(&state->DEVICE_CONFIG, 1.0f) != ESP_OK) {
+    static uint8_t fan_errors; // in a row; the fan is written four times a second, and one transfer can go wrong
+    if (Thermal_set_fan_percent(&state->DEVICE_CONFIG, 1.0f) == ESP_OK) {
+        fan_errors = 0;
+    } else if (++fan_errors >= 5) {
+        fan_errors = 5;
         if (phase != COLD_TEMP_FAILED) {
             phase = COLD_FAILED;
             __atomic_store_n(&pm->startup_cooling_state, phase, __ATOMIC_RELEASE);

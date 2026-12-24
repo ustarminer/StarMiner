@@ -1,6 +1,7 @@
 #ifndef DISPLAY_H_
 #define DISPLAY_H_
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "esp_err.h"
@@ -34,6 +35,7 @@ static const DisplayConfig display_configs[] = {
 };
 
 esp_err_t display_init(void * pvParameters);
+bool display_is_ready(void);
 esp_err_t display_on(bool display_on);
 esp_err_t display_deinit_for_upgrade(void);
 /* Call from the existing screen poll under the LVGL lock. */

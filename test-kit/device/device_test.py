@@ -55,7 +55,7 @@ def save_state(kit, info, path):
     schedule = kit.service.schedule()
     if schedule is None or kit.service.get('/api/v1/time_get').status != 200:
         raise SystemExit('The time zone and the schedule of the device could not be read.')
-    saved = {'settings': {name: info[name] for name in SETTINGS if name in info and name != 'ssid'},
+    saved = {'miner': info.get('macAddr'), 'settings': {name: info[name] for name in SETTINGS if name in info and name != 'ssid'},
              'time_zone': kit.service.zone(), 'schedule': schedule}
     handle = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(handle, 'w', encoding='utf-8') as out:
@@ -171,7 +171,10 @@ def main():
 
     if options.restore:
         with open(SAVED, encoding='utf-8') as handle:
-            done, good = put_back(kit, json.load(handle))
+            saved = json.load(handle)
+        if saved.get('miner') != info.get('macAddr'):
+            raise SystemExit('The settings in %s belong to another miner.' % SAVED)
+        done, good = put_back(kit, saved)
         print('put back: %s%s' % (', '.join(done) or 'nothing differs', '' if good else ' (NOT COMPLETE, run it again)'))
         if good:
             os.remove(SAVED)
@@ -208,7 +211,7 @@ def main():
             os.remove(SAVED)
         elif saved is not None:
             print('The settings of the device are kept in %s: run again with --restore.' % SAVED)
-    return 1 if counts[1] or not counts[0] else 0
+    return 1 if counts[1] or not counts[0] or not complete else 0
 
 
 if __name__ == '__main__':

@@ -12,7 +12,7 @@
                 <h3>Update AxeOS <span *ngIf="websiteUpdateProgress != null">{{websiteUpdateProgress}} %</span></h3>
 
                 <input #websiteInput type="file" accept=".bin" class="hidden" (change)="onFileSelected('website', $event)">
-                <p-button label="Browse" [disabled]="upgradesDisabled"></p-button>
+                <p-button label="Browse" [disabled]="upgradeInProgress" (onClick)="websiteInput.click()"></p-button>
 
                 <small>(www.bin)</small>
             </div>
@@ -20,77 +20,33 @@
         <div class="col-12 lg:col-6 xl:col-4">
             <div class="card h-full">
                 <h3>Update Firmware <span *ngIf="firmwareUpdateProgress != null">{{firmwareUpdateProgress}} %</span></h3>
+
                 <input #firmwareInput type="file" accept=".bin" class="hidden" (change)="onFileSelected('firmware', $event)">
-                <p-button label="Browse" [disabled]="upgradesDisabled"></p-button>
+                <p-button label="Browse" [disabled]="upgradeInProgress" (onClick)="firmwareInput.click()"></p-button>
 
                 <small>(esp-miner.bin)</small>
             </div>
-
+        </div>
+        <div class="col-12">
+            <div class="card">
+                <h3>Which files belong here?</h3>
+                <p>
+                    Files that were built for the StarMiner 601 and 601a: a release by StarMiner, or your own build. The
+                    <a href="https://github.com/ustarminer/StarMiner" target="_blank" rel="noopener">source code and a build guide</a>
+                    are on GitHub. Firmware for other boards has other voltage settings, so do not install it on this miner.
+                </p>
+                <p>
+                    Install www.bin first, and then esp-miner.bin. Your settings stay as they are. The build guide also shows
+                    how to save the whole flash memory before you change anything, so that you can go back.
+                </p>
+            </div>
         </div>
     </div>
 
-    <div class="upgrade-notice-overlay">
-        <section class="upgrade-notice" aria-labelledby="upgrade-notice-title">
-            <h3 id="upgrade-notice-title">⚠️ IMPORTANT NOTICE: Do Not Flash Third-Party or Official Bitaxe Firmware</h3>
-
-            <p>Dear Starminer 601 Users,</p>
-
-            <p>Thank you for choosing Starminer 601!</p>
-
-            <p>
-                Our device is a deeply customized version based on the open-source Bitaxe Gamma 601 project.
-                To deliver superior performance and a better user experience, our team has introduced major
-                hardware and software upgrades. Starminer has exclusively developed a Remote Control APP,
-                allowing you to manage your device anytime, anywhere.
-            </p>
-
-            <p>
-                Due to these significant, customized optimizations, the current Starminer 601 architecture is
-                NOT compatible with the main open-source Bitaxe firmware. Flashing any firmware not officially
-                released by Starminer will cause the device to malfunction immediately (brick).
-            </p>
-
-            <p>
-                To ensure your device runs smoothly, please do not attempt to flash the firmware on your own.
-                We are continuously iterating our software, and select updates will be pushed automatically via
-                the Starminer APP. For the latest firmware and software updates, please visit our official website
-                at <a href="https://www.ustarminer.com" target="_blank" rel="noopener">www.ustarminer.com</a>
-                or check the notifications within the Starminer APP.
-            </p>
-
-            <p>Thank you for your understanding and continued support!</p>
-        </section>
-    </div>
-
-    <app-modal #compatibilityModal [headline]="'Firmware Compatibility Notice'">
-        <p>
-            This device includes hardware improvements and no longer supports direct upgrades using unmodified open-source firmware builds.
-        </p>
-        <p>
-            To build compatible firmware from source, review the StarMiner modification notes:
-            <a class="underline" target="_blank"
-                href="https://ustarminer.com/blogs/blog">
-                StarMiner setup guide
-            </a>
-        </p>
-        <p>
-            Please upgrade only with firmware packages provided by StarMiner. For more support, visit the guide above.
-        </p>
+    <app-modal #confirmUpgradeModal [headline]="'Start the update?'">
+        <p>{{ pendingUpgradeFile?.name }} will be installed now. Keep the power on until the miner answers again.</p>
         <div class="flex gap-3 mt-5">
-            <p-button [disabled]="upgradeInProgress" (onClick)="confirmBrowse()">Continue</p-button>
-            <p-button styleClass="p-button-secondary" (onClick)="cancelCompatibilityNotice()">Cancel</p-button>
-        </div>
-    </app-modal>
-
-    <app-modal #confirmUpgradeModal [headline]="'Confirm Upgrade'">
-        <p>
-            The selected file name is valid. Start the upgrade now?
-        </p>
-        <p>
-            Do not upgrade this device with unmodified open-source firmware builds unless the required StarMiner hardware changes have been merged.
-        </p>
-        <div class="flex gap-3 mt-5">
-            <p-button [disabled]="upgradeInProgress" (onClick)="confirmUpgrade()">Start Upgrade</p-button>
+            <p-button [disabled]="upgradeInProgress" (onClick)="confirmUpgrade()">Start</p-button>
             <p-button styleClass="p-button-secondary" (onClick)="cancelUpgrade()">Cancel</p-button>
         </div>
     </app-modal>

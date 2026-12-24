@@ -108,7 +108,7 @@ def fan(kit):
             info = steady_fan(kit)
             speeds[percent] = num(info, 'fanrpm')
             right = {100: speeds[percent] > 0, 40: 0 < speeds[percent] < 0.85 * speeds[100],
-                     70: speeds.get(40, 0) < speeds[percent] <= 1.02 * speeds[100]}[percent]
+                     70: speeds.get(40, 0) < speeds[percent] <= 1.1 * speeds[100]}[percent]   # some fans are at full speed from 60 % on
             kit.check('manual fan %d %%%s' % (percent, {100: '', 40: ': clearly slower than at 100 %', 70: ': between the two'}[percent]),
                       '%s; %s, %s' % (reply.brief(), after(seconds), readings(info)), reply.status == 200 and seconds is not None and right)
         reply = web.patch({'autofanspeed': 1})

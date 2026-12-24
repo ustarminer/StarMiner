@@ -1,6 +1,6 @@
-# Building the StarMiner 601a firmware, local edition
+# Building the Ustarminer 601a firmware, local edition
 
-This guide builds the firmware from a tag of the `601a-local` branch and explains the output files and the ways to install them. The commands in the section "Build steps" were run for the three tags on 2026-12-21, in the Docker image of the section "Building in Docker".
+This guide builds the firmware from a tag of the `601a-local` branch and explains the output files and the ways to install them. The commands in the section "Build steps" were run for `V1.0.1-rc.17-local.3` on 2026-12-24 and for the other tags on 2026-12-21, in the Docker image of the section "Building in Docker".
 
 ## Contents
 
@@ -32,10 +32,10 @@ This guide builds the firmware from a tag of the `601a-local` branch and explain
 ```sh
 git clone -b 601a-local https://github.com/ustarminer/StarMiner.git
 cd StarMiner
-git checkout V1.0.1-rc.17-local.2
+git checkout V1.0.1-rc.17-local.3
 ```
 
-The other tags are `V1.0.1-rc.17-local.1` and `V1.0.1-rc.10-local.1`; the readme describes the three tags. The tags hold the source only. This guide, the readme of the local edition, the test kit and the workflow files are on the branch `601a-local`.
+The other tags are `V1.0.1-rc.17-local.2`, `V1.0.1-rc.17-local.1` and `V1.0.1-rc.10-local.1`; the readme describes them. These three hold the source only. This guide, the readme of the local edition, the test kit and the workflow files are in `V1.0.1-rc.17-local.3`.
 
 ### Step 2: load ESP-IDF v5.5.2
 
@@ -61,7 +61,7 @@ The firmware needs LVGL 9.3.0 exactly. A component in the `components/` folder o
 ./package_with_config.sh --release --non-factory --lt-upgrade 601a
 ```
 
-A build takes a few minutes on four CPU cores.
+A build takes a few minutes on four CPU cores. If you have built another tag or another edition in this folder before, add `--fullclean`: without it, the script packs the files of that build under the name of this tag.
 
 ## Building in Docker
 
@@ -88,14 +88,14 @@ cp -r firmware /out/
 
 ## Output files
 
-The files are written under `firmware/release/nofactory/`. The sizes are those of the test build of `V1.0.1-rc.17-local.2`.
+The files are written under `firmware/release/nofactory/`. The sizes are those of the test build of `V1.0.1-rc.17-local.3`.
 
 | File | Size in bytes | Content |
 |---|---:|---|
 | `601a.nofactory.release.<tag>.bin` | 15,802,368 | complete image for address `0x0`: boot loader, partition table, settings partition, application, web interface |
-| `ota/esp-miner.bin` | 2,175,664 | application, for the update page of AxeOS |
+| `ota/esp-miner.bin` | 2,177,216 | application, for the update page of AxeOS |
 | `ota/www.bin` | 3,145,728 | web interface, for the update page of AxeOS |
-| `lt_upgrade_packages/LT_001_601a_v5.5.2_<tag>_<date>-000000_ota.tar.gz` | 5,321,432 | upgrade bundle for the upgrade manager in `main/upgrade/` |
+| `lt_upgrade_packages/LT_001_601a_v5.5.2_<tag>_<date>-000000_ota.tar.gz` | 5,322,984 | upgrade bundle for the upgrade manager in `main/upgrade/` |
 
 The folder `lt_upgrade_packages/` also holds the parts of the bundle with the endings `.bin`, `.www` and `.param`. The bundle keeps the file ending `.tar.gz`, but it is not a gzip archive: it is the format of `main/upgrade/upgrade_bundle.h`, a header with the sizes and MD5 checksums of the two images, followed by the web interface image and the application image.
 
@@ -108,10 +108,11 @@ The folder `lt_upgrade_packages/` also holds the parts of the bundle with the en
 | `--release` or `--debug` | log level: warnings only, or information messages |
 | `--non-factory` or `--factory` | value of `selftest` in the settings partition: `0` starts normal operation, `1` starts the factory self-test |
 | `--lt-upgrade` | also makes the upgrade bundle |
-| `--rebuild` or `--fullclean` | builds again without cleaning, or cleans first |
+| `--fullclean` | cleans first. Use it after every change to the source or the configuration: without it, the script packs the files of the last build |
+| `--rebuild` | compiles the source again without cleaning, with the configuration of the last build |
 | `601a` | the target: the board settings come from `config-601a.cvs`, and hardware revision detection is on |
 
-The script also accepts the targets `601` and `601x`. These targets are built without hardware revision detection, so the firmware does not select the input limits from the board. For StarMiner 601 and 601a boards, install only builds of the target `601a`. The test builds used `601a`.
+The script also accepts the targets `601` and `601x`. These targets are built without hardware revision detection, so the firmware does not select the input limits from the board. For Ustarminer 601 and 601a boards, install only builds of the target `601a`. The test builds used `601a`.
 
 The option `--efuse-backfill-only` builds a recovery application for production that writes the serial number into eFuse. A write to eFuse cannot be undone. A normal build does not need this option.
 
@@ -143,19 +144,38 @@ The boot loader is at `0x0` and the partition table at `0x8000`.
 
 ## Installing a build
 
-The firmware configuration does not use Secure Boot or flash encryption, so a build can be installed without a key.
+The firmware configuration does not use Secure Boot or flash encryption, so a build can be installed without a key. The files of this section are those of your own build. The release `v1.1.5` on GitHub also has an `esp-miner.bin` and a `www.bin`; they belong to the firmware of the main branch.
+
+The commands run in the folder with the output files, `firmware/release/nofactory/`. After a build in Docker, this is `out/firmware/release/nofactory/` on your computer. `esptool.py` comes with ESP-IDF; after a build in Docker, install it on the computer that the miner is connected to: `pip install "esptool<5"`.
 
 ### First, save the present flash contents
+
+Leave the miner on its power supply: its USB-C port carries data only. Connect this port to a USB-A port of the computer. If the computer has only USB-C, use a USB-A adapter at the computer and a cable from USB-A to USB-C. `<port>` is then `/dev/cu.usbmodem...` on macOS, `/dev/ttyACM0` on Linux and a `COM` port on Windows.
 
 ```sh
 esptool.py --chip esp32s3 -p <port> read_flash 0 0x1000000 backup.bin
 ```
 
-This command reads the whole 16 MB flash into a file. With this file, this same device can be returned to the state saved in the file (`write_flash 0x0 backup.bin`). The file contains all settings of the device, so keep it private.
+This command reads the whole 16 MB flash into a file. Do this before the first installation, also when you install over the web interface: the file is the way back to the firmware that is on the miner now. This command returns this same device to that state, with the settings of that day:
+
+```sh
+esptool.py --chip esp32s3 -p <port> write_flash 0x0 backup.bin
+```
+
+The file contains all settings of the device, so keep it private.
 
 ### Over the web interface
 
 Open `http://<device-ip>`, go to the update page, and upload `www.bin` first and then `esp-miner.bin` from the `ota/` folder. The page checks the two file names. This way writes the web interface partition and an OTA slot; the settings partition stays as it is.
+
+The page is available from `V1.0.1-rc.17-local.3` on. Earlier versions, such as the firmware `V1.0.1-rc.17`, show a notice against third-party firmware in its place. A build of the target `601a` from this repository is made for this miner: `V1.0.1-rc.17-local.3` was installed over `V1.0.1-rc.17` with the two commands below, and all settings stayed as they were. A device with an earlier version takes the same two files from the command line:
+
+```sh
+curl --data-binary @ota/www.bin http://<device-ip>/api/system/OTAWWW
+curl --data-binary @ota/esp-miner.bin http://<device-ip>/api/system/OTA
+```
+
+The miner restarts after each file. Send the second one when its web page is back.
 
 ### Over USB
 
@@ -163,13 +183,13 @@ Open `http://<device-ip>`, go to the update page, and upload `www.bin` first and
 esptool.py --chip esp32s3 -p <port> -b 921600 write_flash 0x0 601a.nofactory.release.<tag>.bin
 ```
 
-The complete image replaces the boot loader, the partition table, the settings partition, the application and the web interface. The device then starts with the default settings from `config-601a.cvs`. Its earlier settings and the factory data in the settings partition are no longer in the flash, so save the flash contents first, as described above. Set the Wi-Fi, the pool and the pool account again after the first start. `flashing.md` describes flashing over USB in more detail, including the batch flashing tool `tools/flash_esp32s3_firmware.py` of the two `V1.0.1-rc.17` tags.
+The complete image replaces the boot loader, the partition table, the settings partition, the application and the web interface. The device then starts with the default settings from `config-601a.cvs`. Its earlier settings and the factory data in the settings partition are no longer in the flash, so save the flash contents first, as described above. Set the Wi-Fi, the pool and the pool account again after the first start. `flashing.md` describes flashing over USB in more detail, including the batch flashing tool `tools/flash_esp32s3_firmware.py` of the `V1.0.1-rc.17` tags.
 
 ### After the installation
 
 The local edition does not log in to a cloud service. For this reason, the service line of the display shows `unreg` or `offline`. The start-up sequence in `main/main.c` is the same as in the firmware version: it starts the Bluetooth setup service, AxeOS and the local TCP service. The checks that were run on the test builds are listed in the readme.
 
-The safety note of the [hardware repository](https://github.com/ustarminer/StarMiner-hardware#safety-note) about 5 V and 12 V boards and power supplies applies to every installation.
+The safety note of the [hardware repository](https://github.com/ustarminer/StarMiner-hardware#safety-note) about 5 V and 12 V boards and power supplies applies to every installation. Its sentence about `config-601a.cvs` means the file in that repository, which holds the 12 V limits of the power stage. The file of the same name on this branch holds no such limits: in a build of the target `601a`, the firmware detects the board revision and selects the limits for 5 V or 12 V by itself.
 
 ## Checking the result
 

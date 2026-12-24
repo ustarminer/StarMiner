@@ -18,6 +18,7 @@
 #include "factory/aging_temperature_history.h"
 #include "factory/final_test_service.h"
 #include "device_config.h"
+#include "request_guard.h"
 #include "duid.h"
 #include "sn_efuse.h"
 #include "power_profile.h"
@@ -164,7 +165,7 @@ static cJSON *factory_build_info_param(void)
     cJSON_AddNumberToObject(param, "leakage_max_ma", pt_cfg.leakage_max_ma);
     cJSON_AddNumberToObject(param, "leakage_settle_ms", pt_cfg.leakage_settle_ms);
     cJSON_AddStringToObject(param, "ssid", ssid);
-    cJSON_AddStringToObject(param, "password", password);
+    cJSON_AddStringToObject(param, "password", request_guard_masked(password));
     cJSON_AddStringToObject(param, "fan_curve_target_rpm", pt_cfg.fan_curve_csv);
     cJSON_AddStringToObject(param, "fan_curve_min_rpm", pt_cfg.fan_curve_min_csv);
     cJSON_AddStringToObject(param, "fan_curve_max_rpm", pt_cfg.fan_curve_max_csv);

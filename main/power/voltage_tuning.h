@@ -41,6 +41,8 @@ unsigned voltage_tuning_get_stage(const GlobalState *state);
 void voltage_tuning_reset_aging_status(bool enabled);
 uint32_t voltage_tuning_get_aging_status(void);
 const char *voltage_tuning_failure(void);
+// Sets the core voltage and reads the setting back, at most three times.
+bool voltage_tuning_write_voltage(GlobalState *state, uint16_t voltage_mv);
 // Called under VCORE control lock before a live frequency transition.
 bool voltage_tuning_frequency_ready(GlobalState *state, float frequency);
 // Under VCORE control lock: voltage writes cancel preparation; completed transitions cancel old sessions.

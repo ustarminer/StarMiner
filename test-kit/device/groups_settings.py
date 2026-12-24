@@ -208,7 +208,8 @@ def tuning_rules(kit):
     kit.check('the stored tuning results', '%d entries' % len(stored_before), web.tuned_frequencies() == stored_before)
     text, running = kit.no_restart_since(mark)
     now = web.info() or {}
-    kit.check('no restart and no new search', '%s, stage %s' % (text, now.get('vtStage')), running and kit.awake(now) and num(now, 'vtStage') != 1)
+    began = num(now, 'vtStage') == 1 and num(start, 'vtStage') != 1   # after an installation, the first search may still go on
+    kit.check('no restart and no new search', '%s, stage %s' % (text, now.get('vtStage')), running and kit.awake(now) and not began)
 
 
 GROUPS = {'settings': settings, 'service-settings': service_settings, 'access-write': access_write,

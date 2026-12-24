@@ -26,6 +26,21 @@ TEST_CASE("Check coinbase tx construction", "[mining]")
 }
 
 // Values calculated from esp-miner/components/stratum/test/verifiers/merklecalc.py
+TEST_CASE("Check a coinbase tx that pays many addresses", "[mining]")
+{
+    const size_t digits = 2 * 24 * 1024;
+    char *coinbase_2 = malloc(digits + 1);
+    TEST_ASSERT_NOT_NULL(coinbase_2);
+    memset(coinbase_2, 'a', digits);
+    coinbase_2[digits] = '\0';
+
+    uint8_t hash[32], expected[32];
+    calculate_coinbase_tx_hash("01000000", coinbase_2, "e9695791", "99999999", hash);
+    free(coinbase_2);
+    hex2bin("7229d48c0717c80d90706f1ab0e4eb7298c5f272b09541469fab590bb90a4d24", expected, 32);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(expected, hash, 32);
+}
+
 TEST_CASE("Validate merkle root calculation", "[mining]")
 {
     const char *coinbase_1 = "01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff20020862062f503253482f04b8864e5008e969579199999999072f736c7573682f0000000001";

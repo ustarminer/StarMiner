@@ -1,4 +1,7 @@
 ## Flashing Factory Image
+
+**For a Ustarminer 601 or 601a:** take the complete image of your own build, `601a.nofactory.release.<tag>.bin`, and save the flash contents first; [BUILD.md](./BUILD.md#installing-a-build) has the commands. An image of the Bitaxe project is made for another board, also the one for the Bitaxe 601. The self-test in the last step belongs to the Bitaxe images. The steps below are those of ESP-Miner.
+
 You can flash [factory images](https://github.com/bitaxeorg/ESP-Miner/releases) to your Bitaxe using generic ESP32 flashing tools such as the [esptool-js website](https://espressif.github.io/esptool-js/)
 
 - Power up your bitaxe via the barrel connector
@@ -21,14 +24,14 @@ You can flash [factory images](https://github.com/bitaxeorg/ESP-Miner/releases) 
 
 ## Batch flasher
 
-`tools/flash_esp32s3_firmware.py` continuously scans `/dev/tty.usbmodem*` and flashes all detected ESP32-S3 devices concurrently.
+`tools/flash_esp32s3_firmware.py` continuously scans `/dev/tty.usbmodem*` and flashes all detected ESP32-S3 devices concurrently. It starts at once, so unplug every other ESP32-S3 first.
 
 ```bash
 # Complete merged/factory image: written at 0x0.
-python3 tools/flash_esp32s3_firmware.py firmware/release/factory/601a.factory.release.<version>.bin
+python3 tools/flash_esp32s3_firmware.py firmware/release/nofactory/601a.nofactory.release.<version>.bin
 
 # OTA app image: explicitly selected and installed as the factory app.
-python3 tools/flash_esp32s3_firmware.py --ota firmware/release/factory/ota/esp-miner.bin
+python3 tools/flash_esp32s3_firmware.py --ota firmware/release/nofactory/ota/esp-miner.bin
 ```
 
 For an OTA app image, the script writes the app to `factory@0x10000` and then erases only `otadata@0xf10000` so the new factory app boots reliably. NVS settings and the existing `www` partition are preserved; use the separate `.www` upgrade path when the Web UI must also be updated.

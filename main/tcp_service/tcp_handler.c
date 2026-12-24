@@ -492,6 +492,20 @@ tcpHandlerResult_t tcpHandlerDoFunc(tcp_handler_request_t *req)
     return R;
 }
 
+static tcpHandlerResult_t refuse_request(const tcp_handler_request_t *req, int code)
+{
+    tcpHandlerResult_t R = (tcpHandlerResult_t){0};
+    cJSON *obj = tcp_createJsonHead(req->path, req->tick ? req->tick : th_now_tick());
+    if (obj) {
+        cJSON_AddItemToObject(obj, "code", cJSON_CreateNumber(code));
+        cJSON_AddItemToObject(obj, "msg", cJSON_CreateString(err_str(code)));
+        R.Result = tcp_json_to_http_response(obj, 200);
+        R.Size = R.Result ? strlen(R.Result) : 0;
+        cJSON_Delete(obj);
+    }
+    return R;
+}
+
 tcpHandlerResult_t tcpHandlerDoParsedHttpRequest(tcp_handler_request_t *req)
 {
     tcpHandlerResult_t R = (tcpHandlerResult_t){0};
@@ -510,6 +524,10 @@ tcpHandlerResult_t tcpHandlerDoParsedHttpRequest(tcp_handler_request_t *req)
     /* Align with net_service: for POST, expect JSON with duid/cmd/tick/param */
     if (req->type == TH_TYPE_HTTP_POST) {
         cJSON *parse = cJSON_Parse(req->body);
+        if (!parse) {
+            /* nobody can read this command, so nobody carries it out */
+            return refuse_request(req, ERR_PACKET_INVALID);
+        }
         if (parse) {
             cJSON *duid = cJSON_GetObjectItem(parse, "duid");
             cJSON *path = cJSON_GetObjectItem(parse, "cmd");

@@ -156,6 +156,16 @@ static esp_netif_dns_info_t make_ipv4_dns(uint32_t addr)
     return dns;
 }
 
+static esp_err_t set_missing_dns(esp_netif_t *netif, esp_netif_dns_type_t type, esp_netif_dns_info_t *dns)
+{
+    esp_netif_dns_info_t given = {0};
+    if (esp_netif_get_dns_info(netif, type, &given) == ESP_OK && given.ip.u_addr.ip4.addr != 0) {
+        return ESP_OK; // from the router
+    }
+    return esp_netif_set_dns_info(netif, type, dns);
+}
+
+/* The router names the name servers. The addresses here are for the places that it leaves empty. */
 static void configure_sta_dns_servers(esp_netif_t *netif, const esp_netif_ip_info_t *ip_info)
 {
     if (netif == NULL || ip_info == NULL) {
@@ -166,13 +176,12 @@ static void configure_sta_dns_servers(esp_netif_t *netif, const esp_netif_ip_inf
     esp_netif_dns_info_t backup_dns = make_ipv4_dns(ESP_IP4TOADDR(8, 8, 8, 8));
     esp_netif_dns_info_t fallback_dns = make_ipv4_dns(ESP_IP4TOADDR(1, 1, 1, 1));
 
-    esp_err_t main_err = esp_netif_set_dns_info(netif, ESP_NETIF_DNS_MAIN, &main_dns);
-    esp_err_t backup_err = esp_netif_set_dns_info(netif, ESP_NETIF_DNS_BACKUP, &backup_dns);
-    esp_err_t fallback_err = esp_netif_set_dns_info(netif, ESP_NETIF_DNS_FALLBACK, &fallback_dns);
+    esp_err_t main_err = set_missing_dns(netif, ESP_NETIF_DNS_MAIN, &main_dns);
+    esp_err_t backup_err = set_missing_dns(netif, ESP_NETIF_DNS_BACKUP, &backup_dns);
+    esp_err_t fallback_err = set_missing_dns(netif, ESP_NETIF_DNS_FALLBACK, &fallback_dns);
 
     ESP_LOGI(TAG,
-             "STA DNS configured: main=" IPSTR "(%s) backup=8.8.8.8(%s) fallback=1.1.1.1(%s)",
-             IP2STR(&ip_info->gw),
+             "STA DNS: main=%s backup=%s fallback=%s",
              esp_err_to_name(main_err),
              esp_err_to_name(backup_err),
              esp_err_to_name(fallback_err));

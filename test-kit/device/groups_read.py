@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Groups of the level "read": requests that store nothing on the device."""
 import re
+import time
 
 from device_client import num, password_hidden, password_state
 
@@ -29,6 +30,8 @@ def web(kit):
         info.get('boardVersion'), info.get('ASICModel'), info.get('runningPartition')),
         str(info.get('boardVersion')).startswith('601a') and info.get('ASICModel') == 'BM1370'
         and info.get('runningPartition') in ('factory', 'ota_0', 'ota_1'))
+    if num(info, 'uptimeSeconds') < 120 and not kit.emulator:   # it has just started: the chip needs a moment
+        info, _ = kit.follow(lambda i: num(i, 'temp') > 20 and num(i, 'hashRate') >= 100, 90)
     outside = ['%s=%s' % (k, info.get(k)) for k, (low, high) in LIMITS.items() if k not in info or not low <= num(info, k) <= high]
     kit.board_check('%d measured values are plausible' % len(LIMITS), ', '.join(outside) or 'all inside the limits', not outside)
     named = [k for k in info if re.search(r'pass|psk|secret', k, re.I)]
@@ -51,13 +54,21 @@ def web(kit):
     kit.check('GET /api/system/voltage-tuning', '%s, %d stored results, room for %s' % (reply.brief(), len(points), reply.json().get('capacity')),
               reply.status == 200 and 'capacity' in reply.json())
 
-    reply = get('/api/system/network-diagnostics')
-    data = reply.json()
-    server, service = (data.get(k) if isinstance(data.get(k), dict) else {} for k in ('server', 'service'))
-    active = [k for k in ('loginValid', 'requestInflight', 'lastHttpCode', 'lastLoginMs', 'lastUpdateMs', 'consecutiveFailures') if server.get(k)]
-    active += [k for k in ('lastRxMs', 'pubTopicNum', 'subTopicNum', 'clientId') if service.get(k)]
-    kit.check('network diagnostics: the cloud session shows no login, no request and no message',
-              '%s, %s' % (reply.brief(), ', '.join(active) or 'nothing'), reply.status == 200 and bool(data) and not active)
+    for attempt in range(3):  # a miner that is connecting just now can change between the two answers
+        cloud = get('/api/system/cloud').json()  # only the cloud edition has this page
+        reply = get('/api/system/network-diagnostics')
+        data = reply.json()
+        server, service = (data.get(k) if isinstance(data.get(k), dict) else {} for k in ('server', 'service'))
+        active = [k for k in ('loginValid', 'requestInflight', 'lastHttpCode', 'lastLoginMs', 'lastUpdateMs', 'consecutiveFailures') if server.get(k)]
+        active += [k for k in ('lastRxMs', 'pubTopicNum', 'subTopicNum', 'clientId') if service.get(k)]
+        on = cloud.get('on') is True
+        agree = bool(server.get('loginValid')) == (cloud.get('online') is True) if on else not active
+        if agree:
+            break
+        time.sleep(2)
+    kit.check('network diagnostics: a session with the cloud only while the cloud is switched on',
+              '%s, the cloud is %s, %s' % (reply.brief(), 'on' if on else 'off', 'session: ' + ', '.join(active) if active else 'no session'),
+              reply.status == 200 and bool(data) and agree)
 
     reply = get('/recovery')
     kit.check('GET /recovery: the built-in recovery page', '%s, %d bytes' % (reply.brief(), len(reply.data)),
@@ -87,6 +98,9 @@ def access(kit):
                          ('GET', '/recovery'), ('OPTIONS', '/api/system'), ('GET', '/api/system/no-such-route')):
         reply = kit.web.call(method, path, headers=PUBLIC)
         kit.check('public Origin: %s %s is refused' % (method, path), reply.brief(), reply.status == 401)
+    long = 'https://%s.%s.%s.example.com' % ('a' * 60, 'b' * 60, 'c' * 60)
+    reply = kit.web.call('GET', '/api/system/info', headers={'Origin': long})
+    kit.check('an Origin of %d characters: GET /api/system/info is refused' % len(long), reply.brief(), reply.status == 401)
     reply = kit.web.call('GET', '/api/system/info', headers=PRIVATE)
     kit.check('private Origin: GET /api/system/info is answered', reply.brief(), reply.status == 200)
 
@@ -149,10 +163,13 @@ def service(kit):
                   reply.status == 405 and 'POST' in (reply.headers.get('allow') or ''))
     reply = dev.http('OPTIONS', '/api/v1/info')
     kit.check('OPTIONS', reply.brief(), reply.status == 204)
+    for title, body in (('without the identifier', {'cmd': '/api/v1/time_get'}), ('that is not JSON', b'{"cmd": "/api/v1/time_get"')):
+        reply = dev.http('POST', '/api/v1/time_get', body=body)
+        kit.check('a command %s is refused' % title, reply.brief(), reply.code == -404)
 
 
 def limits(kit):
-    """the time and size limits of the local service"""
+    """the time and size limits of the local service, and the levels of a JSON text"""
     dev = kit.service
 
     def closed(title, start, low, high, every=None):
@@ -170,6 +187,16 @@ def limits(kit):
     kit.check('a request larger than the receive buffer of 8192 bytes', reply.brief(), not reply.raw)
     reply = dev.exchange(b'POST /api/v1/time_get HTTP/1.1\r\nContent-Length: 2\r\nContent-Length: 2\r\n\r\n{}', wait=6.0)
     kit.check('a request with two Content-Length lines', reply.brief(), not reply.raw)
+
+    def nested(levels):
+        return [] if levels == 1 else [nested(levels - 1)]
+
+    # The names are invented and change nothing. The object around them, or the two objects, count as levels, too.
+    for levels, good in ((16, True), (17, False)):
+        reply = kit.web.call('PATCH', '/api/system', body={'noSuchSetting': nested(levels - 1)})
+        kit.check('web interface: JSON with %d levels is %s' % (levels, 'read' if good else 'refused'), reply.brief(), reply.status == (200 if good else 400))
+        reply = dev.post('/api/v1/time_get', {'noSuchName': nested(levels - 2)})
+        kit.check('local service: JSON with %d levels is %s' % (levels, 'read' if good else 'refused'), reply.brief(), (reply.code == 0) == good)
     reply = dev.get('/api/v1/heart')
     kit.check('the service answers the next request', reply.brief(), reply.status == 200)
 

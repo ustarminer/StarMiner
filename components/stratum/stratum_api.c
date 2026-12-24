@@ -192,10 +192,9 @@ char * STRATUM_V1_receive_jsonrpc_line(esp_transport_handle_t transport)
     if (json_rpc_buffer == NULL) {
         STRATUM_V1_initialize_buffer();
     }
-    char *line, *tok = NULL;
+    char *line;
     char recv_buffer[BUFFER_SIZE];
     int nbytes;
-    size_t buflen = 0;
 
     if (!strstr(json_rpc_buffer, "\n")) {
         do {
@@ -229,15 +228,45 @@ char * STRATUM_V1_receive_jsonrpc_line(esp_transport_handle_t transport)
             strncat(json_rpc_buffer, recv_buffer, nbytes);
         } while (!strstr(json_rpc_buffer, "\n"));
     }
-    buflen = strlen(json_rpc_buffer);
-    tok = strtok(json_rpc_buffer, "\n");
-    line = strdup(tok);
-    int len = strlen(line);
-    if (buflen > len + 1)
-        memmove(json_rpc_buffer, json_rpc_buffer + len + 1, buflen - len + 1);
-    else
-        strcpy(json_rpc_buffer, "");
+    // the first line, which may be empty; what follows it moves to the front, with the zero at its end
+    char *end = strchr(json_rpc_buffer, '\n');
+    line = strndup(json_rpc_buffer, end - json_rpc_buffer);
+    memmove(json_rpc_buffer, end + 1, strlen(end + 1) + 1);
     return line;
+}
+
+// True when the list starts with what the letters ask for: a text (s), a number (n), a list of texts (l).
+static bool params_are(const cJSON * params, const char * kinds)
+{
+    for (int i = 0; kinds[i] != '\0'; i++) {
+        const cJSON * item = cJSON_GetArrayItem(params, i);
+        if (kinds[i] == 'l' ? !cJSON_IsArray(item) : kinds[i] == 'n' ? !cJSON_IsNumber(item) : !cJSON_IsString(item)) {
+            return false;
+        }
+        for (const cJSON * text = kinds[i] == 'l' ? item->child : NULL; text != NULL; text = text->next) {
+            if (!cJSON_IsString(text)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+// True when the message has the parameters that its method needs. Only then is it read.
+static bool params_are_complete(const cJSON * params, stratum_method method)
+{
+    switch (method) {
+        case MINING_NOTIFY:
+            return params_are(params, "sssslsss") && cJSON_GetArraySize(cJSON_GetArrayItem(params, 4)) <= MAX_MERKLE_BRANCHES;
+        case MINING_SET_DIFFICULTY:
+            return params_are(params, "n");
+        case MINING_SET_VERSION_MASK:
+            return params_are(params, "s");
+        case MINING_SET_EXTRANONCE:
+            return params_are(params, "sn");
+        default:
+            return true;
+    }
 }
 
 void STRATUM_V1_parse(StratumApiV1Message * message, const char * stratum_json)
@@ -328,7 +357,7 @@ void STRATUM_V1_parse(StratumApiV1Message * message, const char * stratum_json)
             result = STRATUM_RESULT_SUBSCRIBE;
 
             cJSON * extranonce2_len_json = cJSON_GetArrayItem(result_json, 2);
-            if (extranonce2_len_json == NULL) {
+            if (!cJSON_IsNumber(extranonce2_len_json) || extranonce2_len_json->valueint < 0) {
                 ESP_LOGE(TAG, "Unable to parse extranonce2_len");
                 message->response_success = false;
                 goto done;
@@ -342,7 +371,7 @@ void STRATUM_V1_parse(StratumApiV1Message * message, const char * stratum_json)
             message->extranonce_2_len = extranonce_2_len;
 
             cJSON * extranonce_json = cJSON_GetArrayItem(result_json, 1);
-            if (extranonce_json == NULL) {
+            if (!cJSON_IsString(extranonce_json)) {
                 ESP_LOGE(TAG, "Unable parse extranonce");
                 message->response_success = false;
                 goto done;
@@ -352,7 +381,7 @@ void STRATUM_V1_parse(StratumApiV1Message * message, const char * stratum_json)
         //if the id is STRATUM_ID_CONFIGURE parse it
         } else if (parsed_id == STRATUM_ID_CONFIGURE) {
             cJSON * mask = cJSON_GetObjectItem(result_json, "version-rolling.mask");
-            if (mask != NULL) {
+            if (cJSON_IsString(mask)) {
                 result = STRATUM_RESULT_VERSION_MASK;
                 message->version_mask = strtoul(mask->valuestring, NULL, 16);
             } else {
@@ -362,6 +391,12 @@ void STRATUM_V1_parse(StratumApiV1Message * message, const char * stratum_json)
         } else {
             ESP_LOGI(TAG, "unhandled result in stratum message: id=%" PRId64, parsed_id);
         }
+    }
+
+    if (!params_are_complete(cJSON_GetObjectItem(json, "params"), result)) {
+        ESP_LOGE(TAG, "A message from the pool does not have the parameters that it needs");
+        stratum_message_set_error(message, "unknown");
+        goto done;
     }
 
     message->method = result;
@@ -385,10 +420,6 @@ void STRATUM_V1_parse(StratumApiV1Message * message, const char * stratum_json)
 
         cJSON * merkle_branch = cJSON_GetArrayItem(params, 4);
         new_work->n_merkle_branches = cJSON_GetArraySize(merkle_branch);
-        if (new_work->n_merkle_branches > MAX_MERKLE_BRANCHES) {
-            printf("Too many Merkle branches.\n");
-            abort();
-        }
         new_work->merkle_branches = malloc(HASH_SIZE * new_work->n_merkle_branches);
         for (size_t i = 0; i < new_work->n_merkle_branches; i++) {
             hex2bin(cJSON_GetArrayItem(merkle_branch, i)->valuestring, new_work->merkle_branches + HASH_SIZE * i, HASH_SIZE);
@@ -505,7 +536,7 @@ int STRATUM_V1_extranonce_subscribe(esp_transport_handle_t transport, int send_u
 int STRATUM_V1_authorize(esp_transport_handle_t transport, int send_uid, const char * username, const char * pass)
 {
     char authorize_msg[BUFFER_SIZE];
-    sprintf(authorize_msg, "{\"id\": %d, \"method\": \"mining.authorize\", \"params\": [\"%s\", \"%s\"]}\n", send_uid, username,
+    snprintf(authorize_msg, sizeof(authorize_msg), "{\"id\": %d, \"method\": \"mining.authorize\", \"params\": [\"%s\", \"%s\"]}\n", send_uid, username,
             pass);
     debug_stratum_tx(authorize_msg);
 
@@ -525,7 +556,7 @@ int STRATUM_V1_submit_share(esp_transport_handle_t transport, int send_uid, cons
                             const uint32_t nonce, const uint32_t version_bits)
 {
     char submit_msg[BUFFER_SIZE];
-    sprintf(submit_msg,
+    snprintf(submit_msg, sizeof(submit_msg),
             "{\"id\": %d, \"method\": \"mining.submit\", \"params\": [\"%s\", \"%s\", \"%s\", \"%08lx\", \"%08lx\", \"%08lx\"]}\n",
             send_uid, username, job_id, extranonce_2, ntime, nonce, version_bits);
     debug_stratum_tx(submit_msg);
