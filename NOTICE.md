@@ -4,16 +4,41 @@ This is a modified version of ESP-Miner (https://github.com/bitaxeorg/ESP-Miner)
 licensed under the GNU General Public License v3.0 (see LICENSE).
 It is not the official Bitaxe firmware.
 
-- Version: `V1.0.1-rc.17-local.3`, the local edition of Ustarminer firmware `V1.0.1-rc.17` with corrections and the update page
+- Version: `V1.0.1-rc.17-cloud.1`, the cloud edition of Ustarminer firmware `V1.0.1-rc.17`
 - Based on upstream ESP-Miner commit `cebfd1ae` (2025-12-24, v2.13.0b1 + 10 commits)
 - Modified by the Ustarminer (formerly StarMiner) firmware team between 2026-01-07 and 2026-12-24
 - Source commit of `V1.0.1-rc.17` in the development repository: `3611084d`
 - Local edition prepared on 2026-12-21
 - Test kit and workflow files prepared on 2026-12-22
 - `V1.0.1-rc.17-local.3` prepared on 2026-12-24
-- Branch `601a-local` of https://github.com/ustarminer/StarMiner
+- Cloud edition prepared on 2026-12-24
+- Branch `601a-cloud` of https://github.com/ustarminer/StarMiner
+
+## Cloud edition
+
+The cloud edition is the local edition `V1.0.1-rc.17-local.3` with a connection to the cloud service. The cloud is off until
+the owner of the device switches it on. These are the changes in the source of the firmware:
+
+- `main/cloud/` is new. It holds the connection, the messages and the checks; `main/cloud/README.md` describes them.
+- `main/cloud/cloud_miner.c` implements `main/http_client/http_client.h` and `main/mqtt/mqtt_client.h`. It takes the
+  place of the two placeholder files of the local edition, `http_client_stub.c` and `mqtt_client_stub.c`.
+- AxeOS has a new page, `Cloud`: `src/app/components/cloud/`, `src/app/services/cloud.service.ts` and
+  `src/models/ICloudState.ts`, with a route, a line in the menu and a line on the first page.
+  `main/http_server/http_server.c` registers the address `/api/system/cloud` for it.
+- `main/ble/gatt_service.c` and `gatt_service.h`: the service can start again on request. The device uses this when it
+  gets a new key for the app. The two tasks of the service are created once and keep running.
+- `main/tcp_service/tcp_handler.c` and `main/tcp_service/handler/handler.c`: the command that adds the device in the app accepts the time of the app as its `tick`, and the device counts as added when the cloud says so.
+- `package_with_config.sh`: the help text says which certificate authorities the firmware trusts.
+- `main/system.c`: a factory reset also switches the cloud off.
+- `main/screen.c`: the display shows `see web page` when the app waits for the owner to verify or to connect the device.
+- `main/Kconfig.projbuild` has a new menu, `StarMiner Cloud`, with the name and the port of the server.
+- `main/certs/` is removed, with the build step and the settings that belonged to it. TLS connections accept the
+  certificate authorities in the list of ESP-IDF.
+- `main/CMakeLists.txt` lists the new files.
 
 ## Local edition
+
+The sections about the local edition describe `V1.0.1-rc.17-local.3`, which this version is made from.
 
 The local edition is made from the source of Ustarminer firmware `V1.0.1-rc.17` and runs without the
 cloud service. It contains the Bluetooth setup service, the local TCP service on port
@@ -91,7 +116,7 @@ of the branch, and with these changes in the firmware:
 
 ## Files changed relative to upstream `cebfd1ae`
 
-121 added, 119 modified, 10 deleted.
+145 added, 119 modified, 10 deleted.
 
 ```
 M	.github/workflows/build.yml
@@ -149,11 +174,21 @@ M	main/bap/bap_readme.md
 M	main/bap/bap_subscription.c
 A	main/ble/gatt_service.c
 A	main/ble/gatt_service.h
-A	main/certs/ca.crt.119.45.157.209
-A	main/certs/ca.crt.120.79.142.221
-A	main/certs/ca.crt.192.168.1.55
-A	main/certs/ca.crt.98-80-248-186
-A	main/certs/server_root.pem
+A	main/cloud/README.md
+A	main/cloud/TERMS.md
+A	main/cloud/cloud_identity.c
+A	main/cloud/cloud_identity.h
+A	main/cloud/cloud_link.c
+A	main/cloud/cloud_link.h
+A	main/cloud/cloud_miner.c
+A	main/cloud/cloud_page.c
+A	main/cloud/cloud_page.h
+A	main/cloud/cloud_plan.c
+A	main/cloud/cloud_plan.h
+A	main/cloud/cloud_protocol.c
+A	main/cloud/cloud_protocol.h
+A	main/cloud/cloud_web.c
+A	main/cloud/cloud_web.h
 M	main/device_config.c
 M	main/device_config.h
 M	main/display.c
@@ -187,13 +222,16 @@ M	main/global_state.h
 A	main/http_client/http_client.h
 A	main/http_client/http_client_internal.h
 A	main/http_client/http_client_payload.c
-A	main/http_client/http_client_stub.c
 M	main/http_server/axe-os/api/system/asic_settings.c
 M	main/http_server/axe-os/src/app/app-routing.module.ts
 M	main/http_server/axe-os/src/app/app.module.ts
 A	main/http_server/axe-os/src/app/components/ap-onboarding/ap-onboarding.component.html
 A	main/http_server/axe-os/src/app/components/ap-onboarding/ap-onboarding.component.scss
 A	main/http_server/axe-os/src/app/components/ap-onboarding/ap-onboarding.component.ts
+A	main/http_server/axe-os/src/app/components/cloud/cloud.component.html
+A	main/http_server/axe-os/src/app/components/cloud/cloud.component.scss
+A	main/http_server/axe-os/src/app/components/cloud/cloud.component.spec.ts
+A	main/http_server/axe-os/src/app/components/cloud/cloud.component.ts
 M	main/http_server/axe-os/src/app/components/edit/edit.component.html
 M	main/http_server/axe-os/src/app/components/edit/edit.component.spec.ts
 M	main/http_server/axe-os/src/app/components/edit/edit.component.ts
@@ -220,11 +258,13 @@ M	main/http_server/axe-os/src/app/components/update/update.component.spec.ts
 M	main/http_server/axe-os/src/app/components/update/update.component.ts
 M	main/http_server/axe-os/src/app/guards/ap-mode.guard.ts
 M	main/http_server/axe-os/src/app/layout/app.menu.component.ts
+A	main/http_server/axe-os/src/app/services/cloud.service.ts
 D	main/http_server/axe-os/src/app/services/github-update.service.spec.ts
 D	main/http_server/axe-os/src/app/services/github-update.service.ts
 M	main/http_server/axe-os/src/app/services/system.service.ts
 A	main/http_server/axe-os/src/assets/starminer.apple.app.png
 A	main/http_server/axe-os/src/assets/starminer.google.app.png
+A	main/http_server/axe-os/src/models/ICloudState.ts
 A	main/http_server/axe-os/src/models/INetworkDiagnostics.ts
 M	main/http_server/axe-os/src/models/ISystemASIC.ts
 M	main/http_server/axe-os/src/models/ISystemInfo.ts
@@ -240,7 +280,6 @@ M	main/logo.c
 M	main/lv_conf.h
 M	main/main.c
 A	main/mqtt/mqtt_client.h
-A	main/mqtt/mqtt_client_stub.c
 A	main/network_monitor.c
 A	main/network_monitor.h
 A	main/network_probe.c
@@ -335,12 +374,22 @@ A	test-kit/device/groups_power.py
 A	test-kit/device/groups_read.py
 A	test-kit/device/groups_settings.py
 A	test-kit/device/groups_update.py
+A	test-kit/emulator/cloud/certificates.sh
+A	test-kit/emulator/cloud/server.py
+A	test-kit/emulator/cloud/test_cloud.py
 A	test-kit/emulator/firmware.sh
 A	test-kit/emulator/firmware/emulator.defaults
 A	test-kit/emulator/firmware/start/CMakeLists.txt
+A	test-kit/emulator/firmware/start/cloud_name.c
 A	test-kit/emulator/firmware/start/emulator_start.c
+A	test-kit/emulator/firmware/start/reset_button.c
 A	test-kit/emulator/run.sh
+A	test-kit/host/cloud.sh
+A	test-kit/host/mbedtls_host_config.h
 A	test-kit/host/run.sh
+A	test-kit/host/test_cloud_plan.c
+A	test-kit/host/test_cloud_protocol.c
+A	test-kit/host/test_cloud_web.c
 A	test-kit/host/test_request_guard.c
 A	tools/flash_esp32s3_firmware.py
 M	tools/upload2device.py

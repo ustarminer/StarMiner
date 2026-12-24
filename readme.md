@@ -1,8 +1,10 @@
-# Ustarminer 601a firmware, local edition
+# Ustarminer 601a firmware, cloud edition
 
-This branch contains the source code of the Ustarminer 601a firmware in its local edition. The local edition is made from the source of Ustarminer firmware `V1.0.1-rc.17` and `V1.0.1-rc.10` and runs without the cloud service: the device does not register with or log in to a cloud service, and it opens no MQTT session. It is set up and controlled locally: over Bluetooth, the local TCP service on port 10800 and the AxeOS web interface. The source also contains hardware revision detection, the handling of 5 V and 12 V boards, the factory test code and, from `V1.0.1-rc.17`, voltage tuning. The newest tag, `V1.0.1-rc.17-local.3`, makes the update page of AxeOS available and adds corrections to the web interface, the Bluetooth setup service, the connection to the pool and the control of the core voltage.
+This branch contains the source code of the Ustarminer 601a firmware with its connection to the cloud service. It is the [local edition](https://github.com/ustarminer/StarMiner/tree/601a-local), made from the source of Ustarminer firmware `V1.0.1-rc.17`, plus one module, [`main/cloud/`](./main/cloud/README.md), one page in the AxeOS web interface, and the changes around them that [`NOTICE.md`](./NOTICE.md) lists.
 
-**Ustarminer is the new name of StarMiner.** This version shows the earlier name in a few places: Bluetooth lists the miner as `STAR-MINER-` and some more characters, mining pools list it as `Starminer`, and the web interface speaks of the StarMiner App and the StarMiner 601.
+**The cloud is off until you switch it on.** While it is off, the device works like the local edition: it contacts no cloud server, and you set it up and control it over Bluetooth, the local TCP service on port 10800 and the AxeOS web interface. When you switch it on, the phone app shows and controls your miner wherever you are. The source also contains hardware revision detection, the handling of 5 V and 12 V boards, voltage tuning and the factory test code.
+
+**Ustarminer is the new name of StarMiner.** This version shows the earlier name in a few places: Bluetooth lists the miner as `STAR-MINER-` and some more characters, mining pools list it as `Starminer`, and the web interface speaks of the StarMiner App and the StarMiner 601. When you verify the miner, GitHub asks for **StarMiner Cloud**; that is the right name.
 
 The firmware is a modified version of [ESP-Miner](https://github.com/bitaxeorg/ESP-Miner) by bitaxeorg and is licensed under the GNU General Public License v3.0. Ustarminer develops it for the 601a boards. [`NOTICE.md`](./NOTICE.md) gives the upstream commit, the dates of the changes and the list of every changed file. The design files of the boards are in [ustarminer/StarMiner-hardware](https://github.com/ustarminer/StarMiner-hardware).
 
@@ -12,9 +14,10 @@ The whole source of this firmware is in this repository, and [`BUILD.md`](./BUIL
 
 | | |
 |---|---|
-| **Your hash power** | The chip works for the pool in the settings. The source holds no fee and no hidden pool: [`main/tasks/stratum_task.c`](./main/tasks/stratum_task.c). The settings start with the default pools of ESP-Miner, so enter your own address before you start. |
-| **Your data** | [Network connections](#network-connections) lists every outside connection and what it is for. A saved password shows as `*****`, also to your own programs. |
-| **Your control** | No account and no login. Orders come from your own network or from Bluetooth range: [Local TCP service](#local-tcp-service-on-port-10800), [Bluetooth setup service](#bluetooth-setup-service). |
+| **Your hash power** | The chip works for the pool in the settings. The source holds no fee and no hidden pool: [`main/tasks/stratum_task.c`](./main/tasks/stratum_task.c). The settings start with the default pools of ESP-Miner, so enter your own address before you start. Nobody can change the pool through the cloud unless you allow it on the page **Cloud** of the miner. |
+| **Your data** | [Network connections](#network-connections) lists every outside connection and what it is for. [What leaves the miner](./main/cloud/README.md#what-leaves-the-miner) lists every message to the cloud. A saved password shows as `*****`, to the cloud and also to your own programs. |
+| **Your control** | At home there is no account and no login. The cloud is off until you switch it on, and the switch is on the miner itself. Your app signs every order, and the miner checks the signature: [What the miner accepts](./main/cloud/README.md#what-the-miner-accepts). |
+| **Your own server** | The name of the cloud server is a build setting, and the messages are described: [Your own server](./main/cloud/README.md#your-own-server). |
 | **Check it yourself** | [`BUILD.md`](./BUILD.md) shows how to build the firmware and install your own build. [Testing](#testing) shows how to repeat the tests. |
 
 ## Contents
@@ -22,6 +25,7 @@ The whole source of this firmware is in this repository, and [`BUILD.md`](./BUIL
 - [You decide what the miner does](#you-decide-what-the-miner-does)
 - [At a glance](#at-a-glance)
 - [Versions](#versions)
+- [The cloud](#the-cloud)
 - [Changes in V1.0.1-rc.17-local.3](#changes-in-v101-rc17-local3)
 - [Corrections in V1.0.1-rc.17-local.2](#corrections-in-v101-rc17-local2)
 - [Repository layout](#repository-layout)
@@ -48,32 +52,47 @@ The whole source of this firmware is in this repository, and [`BUILD.md`](./BUIL
 |---|---|
 | Boards | Ustarminer 601 (5 V input) and 601a (12 V input): ESP32-S3 module, BM1370 ASIC, TPS546D24A power stage |
 | Upstream base | ESP-Miner commit `cebfd1ae` of 2025-12-24 (v2.13.0b1 + 10 commits) |
-| Changes relative to upstream | 121 new files, 119 changed files, 10 removed files; more than 53,000 lines added |
+| Changes relative to upstream | 145 new files, 119 changed files, 10 removed files; more than 60,000 lines added |
 | Period of the changes | 2026-01-07 to 2026-12-24 |
 | Tool chain | ESP-IDF v5.5.2, LVGL 9.3.0, Node.js 22 for the web interface |
 | Flash layout | 16 MB: settings, factory application, web interface, two OTA slots (`partitions.csv`) |
-| Interfaces | Bluetooth LE, TCP port 10800, AxeOS and REST API over HTTP, USB serial for the factory protocol |
+| Interfaces | Bluetooth LE, TCP port 10800, AxeOS and REST API over HTTP, MQTT over TLS to the cloud when you switch it on, USB serial for the factory protocol |
 | Licence | GPL-3.0 |
 
 ## Versions
 
 | Tag | Made from firmware | Date of that source | Source commit | Test build |
 |---|---|---|---|---|
+| `V1.0.1-rc.17-cloud.1` | `V1.0.1-rc.17`, with the corrections and the cloud | 2026-11-27 | `3611084d` | 2026-12-24, target `601a` |
 | `V1.0.1-rc.17-local.3` | `V1.0.1-rc.17`, with corrections and the update page | 2026-11-27 | `3611084d` | 2026-12-24, target `601a` |
 | `V1.0.1-rc.17-local.2` | `V1.0.1-rc.17`, with corrections | 2026-11-27 | `3611084d` | 2026-12-21, target `601a` |
 | `V1.0.1-rc.17-local.1` | `V1.0.1-rc.17` | 2026-11-27 | `3611084d` | 2026-12-21, target `601a` |
 | `V1.0.1-rc.10-local.1` | `V1.0.1-rc.10` | 2026-09-14 | `ee00d48f` | 2026-12-21, target `601a` |
 
-Each tag is one commit. `V1.0.1-rc.10-local.1` is a child of the upstream commit `cebfd1ae`, `V1.0.1-rc.17-local.1` is a child of `V1.0.1-rc.10-local.1`, and `V1.0.1-rc.17-local.2` is a child of `V1.0.1-rc.17-local.1`. The two `-local.1` tags hold the source of the firmware versions `V1.0.1-rc.17` and `V1.0.1-rc.10` with the placeholder files in place of the cloud session code. `V1.0.1-rc.17-local.2` adds the [corrections](#corrections-in-v101-rc17-local2). `V1.0.1-rc.17-local.3` adds the [changes of the next section](#changes-in-v101-rc17-local3). It is a commit of this branch, so it also holds this readme, the build guide, the test kit and the workflow files. The build guide uses this last tag. Four commands show all changes:
+`V1.0.1-rc.17-cloud.1` is the newest commit of this branch. The branch grows from the branch `601a-local`, so the tags of the local edition are in its history. `V1.0.1-rc.10-local.1` is a child of the upstream commit `cebfd1ae`, `V1.0.1-rc.17-local.1` is a child of `V1.0.1-rc.10-local.1`, and `V1.0.1-rc.17-local.2` is a child of `V1.0.1-rc.17-local.1`. The two `-local.1` tags hold the source of the firmware versions `V1.0.1-rc.17` and `V1.0.1-rc.10` with the placeholder files in place of the cloud session code. `V1.0.1-rc.17-local.2` adds the [corrections](#corrections-in-v101-rc17-local2). `V1.0.1-rc.17-local.3` adds the [changes of the local edition](#changes-in-v101-rc17-local3), and it also holds the readme, the build guide, the test kit and the workflow files of the local edition. `V1.0.1-rc.17-cloud.1` adds [the cloud](#the-cloud). The build guide uses this last tag. Five commands show all changes:
 
 ```sh
-git diff cebfd1ae V1.0.1-rc.17-local.3                      # every change relative to ESP-Miner
+git diff cebfd1ae V1.0.1-rc.17-cloud.1                      # every change relative to ESP-Miner
 git diff V1.0.1-rc.10-local.1 V1.0.1-rc.17-local.1          # the development between the two versions
 git diff V1.0.1-rc.17-local.1 V1.0.1-rc.17-local.2          # the corrections
-git diff V1.0.1-rc.17-local.2 V1.0.1-rc.17-local.3 -- main components tools CMakeLists.txt  # the changes of the next section
+git diff V1.0.1-rc.17-local.2 V1.0.1-rc.17-local.3 -- main components tools CMakeLists.txt  # the changes of the local edition
+git diff V1.0.1-rc.17-local.3 V1.0.1-rc.17-cloud.1 -- main  # the cloud, in the source of the firmware
 ```
 
-The second command lists 131 files. The main additions between the two versions are voltage tuning, start-up cooling, the offline ageing service and the batch flashing tool. The third command lists 7 files, and the fourth lists 36. The descriptions in this readme follow the newest tag.
+The second command lists 131 files. The main additions between the two versions are voltage tuning, start-up cooling, the offline ageing service and the batch flashing tool. The third command lists 7 files, the fourth 36 and the fifth 41. The descriptions in this readme follow the newest tag.
+
+## The cloud
+
+`main/cloud/` connects the miner to the cloud service, so that the phone app can show and control it when you are not at home. The service is free of charge and made for genuine Ustarminer miners, also those that were sold as StarMiner. When you accept the [terms of use](./main/cloud/TERMS.md), you confirm that yours is one. If that is not true, the service can be stopped for the miner and for the whole account, and any loss is your own risk. The terms are short; please read them before you switch it on. The [readme of `main/cloud/`](./main/cloud/README.md) describes every message, every command, and how the two sides check each other. In short:
+
+| | |
+|---|---|
+| Switching it on | Open the page **Cloud** in the web interface of the miner, accept the [terms of use](./main/cloud/TERMS.md), and verify the miner with your GitHub account: the page shows a code, and you enter it at `github.com/login/device`. Then add the miner in the phone app, at home and in the same network; if the app already has it, add it again. |
+| The app | It is in the [App Store](https://apps.apple.com/us/app/starminer-tool/id6770443918), listed as "starminer tool", and on [Google Play](https://play.google.com/store/apps/details?id=com.starminer.app), listed as "starminer". |
+| The connection | One connection, MQTT 3.1.1 over TLS, opened by the miner. The miner checks the certificate and the name of the server every time. |
+| What goes out | What kind of miner it is, its status report and the answers to commands. Pools and Wi-Fi go without their passwords. |
+| What comes in | The commands of your app, such as on, off, schedule, frequency and voltage. The miner checks the signature of each one with a key that it shares with your app. Your app can change the pools, too, after you have allowed that on the page **Cloud**. With this you also trust the cloud to pass the address on unchanged, so look at the pools in the web interface after a change: that is what has arrived. New firmware and another Wi-Fi network are set at home. |
+| Switching it off | The button **Disconnect** on the same page, or a factory reset. **Give up this miner** makes the cloud forget it. |
 
 ## Changes in V1.0.1-rc.17-local.3
 
@@ -130,6 +149,7 @@ partitions.csv             flash layout
 flashing.md                flashing instructions, including the batch flashing tool
 main/
     main.c                 start-up sequence
+    cloud/                 connection to the cloud service, off until it is switched on
     ble/                   Bluetooth setup service
     tcp_service/           local TCP service on port 10800
     http_server/           REST API server and the AxeOS web interface (axe-os/)
@@ -140,48 +160,47 @@ main/
     factory/               factory test and ageing services
     self_test/             self-test and the factory protocol
     usb_serial_jtag/       USB serial link for the factory protocol
-    http_client/           device status report; placeholder for the cloud session
-    mqtt/                  placeholder for the MQTT session
-    certs/                 certificate files
+    http_client/           device status report
+    mqtt/                  header through which the firmware asks for the state of the cloud
 components/
     asic/                  ASIC drivers
     stratum/               Stratum client
     connect/               Wi-Fi and time
     dns_server/            DNS server for the access point mode
-test-kit/                  test programs: request rules, unit tests and firmware in the emulator, device tests
+test-kit/                  test programs: request rules, cloud, unit tests and firmware in the emulator, device tests
 tools/                     batch flashing tool and upstream helper scripts
 ```
 
 ## Changes relative to ESP-Miner
 
-The table counts the files of `V1.0.1-rc.17-local.3` against the upstream commit `cebfd1ae`. The line counts come from `git diff --numstat`.
+The table counts the files of `V1.0.1-rc.17-cloud.1` against the upstream commit `cebfd1ae`. The line counts come from `git diff --numstat`.
 
 | Area | Folder | New files | Lines in new files | Changed upstream files | Lines added / removed there |
 |---|---|---:|---:|---:|---:|
-| Bluetooth setup service | `main/ble/` | 2 | 1,724 | 0 | – |
-| Local TCP service (port 10800) | `main/tcp_service/` | 5 | 2,552 | 0 | – |
+| Cloud connection | `main/cloud/` | 15 | 3,513 | 0 | – |
+| Bluetooth setup service | `main/ble/` | 2 | 1,780 | 0 | – |
+| Local TCP service (port 10800) | `main/tcp_service/` | 5 | 2,558 | 0 | – |
 | Voltage tuning, start-up cooling, power control | `main/power/` | 8 | 2,560 | 10 | +1,360 / −127 |
 | Factory test and ageing services | `main/factory/` | 23 | 10,415 | 0 | – |
 | Self-test and factory protocol | `main/self_test/` | 4 | 749 | 2 | +857 / −254 |
 | USB serial link for the factory protocol | `main/usb_serial_jtag/` | 2 | 218 | 0 | – |
 | Firmware upgrade | `main/upgrade/` | 11 | 4,082 | 0 | – |
-| AxeOS web interface | `main/http_server/axe-os/` | 12 | 822 | 27 | +1,912 / −227 |
-| REST API server | `main/http_server/` | 0 | – | 5 | +3,257 / −146 |
-| Device status report, placeholder for the cloud session | `main/http_client/` | 4 | 943 | 0 | – |
-| Placeholder for the MQTT session | `main/mqtt/` | 2 | 157 | 0 | – |
-| Certificate files | `main/certs/` | 5 | 182 | 0 | – |
+| AxeOS web interface | `main/http_server/axe-os/` | 18 | 1,779 | 27 | +1,922 / −228 |
+| REST API server | `main/http_server/` | 0 | – | 5 | +3,260 / −146 |
+| Device status report | `main/http_client/` | 3 | 796 | 0 | – |
+| Header for the state of the cloud | `main/mqtt/` | 1 | 77 | 0 | – |
 | Mining and system tasks | `main/tasks/` | 0 | – | 12 | +1,691 / −160 |
 | Fan and temperature control | `main/thermal/` | 0 | – | 4 | +353 / −20 |
 | BAP accessory port | `main/bap/` | 0 | – | 3 | +49 / −38 |
-| Start-up, settings, screen, network monitor, device identity | `main/` | 18 | 4,171 | 20 | +4,415 / −260 |
+| Start-up, settings, screen, network monitor, device identity | `main/` | 18 | 4,171 | 20 | +4,447 / −260 |
 | ASIC drivers | `components/asic/` | 0 | – | 15 | +461 / −53 |
 | Stratum client | `components/stratum/` | 0 | – | 6 | +286 / −56 |
 | Wi-Fi and time | `components/connect/` | 0 | – | 2 | +772 / −38 |
 | Batch flashing tool | `tools/` | 1 | 1,008 | 1 | +9 / −2 |
-| Workflow files | `.github/` | 1 | 95 | 1 | +51 / −43 |
-| Test kit | `test-kit/` | 16 | 2,530 | 0 | – |
-| Top folder: build scripts, board settings, notices | top folder | 7 | 5,223 | 11 | +452 / −130 |
-| **Total** | | **121** | **37,431** | **119** | **+15,925 / −1,554** |
+| Workflow files | `.github/` | 1 | 110 | 1 | +51 / −43 |
+| Test kit | `test-kit/` | 26 | 5,199 | 0 | – |
+| Top folder: build scripts, board settings, notices | top folder | 7 | 5,273 | 11 | +447 / −130 |
+| **Total** | | **145** | **44,288** | **119** | **+15,965 / −1,555** |
 
 Ten upstream files are not in this branch: seven CI workflow files in `.github/workflows/`, `doc/unit_testing.md`, and the GitHub update service of AxeOS with its test file.
 
@@ -190,6 +209,7 @@ Ten upstream files are not in this branch: seven CI workflow files in `.github/w
 | Question | Where to look | What is there |
 |---|---|---|
 | How is the device set up over Bluetooth? | `main/ble/gatt_service.c` | GATT server with three services; a command characteristic for Wi-Fi settings, time, reboot and restore |
+| How does the miner talk to the cloud? | `main/cloud/` | the connection, the messages and the checks of every command; its readme is the place to start |
 | What listens on TCP port 10800? | `main/tcp_service/tcp_service.c`, `tcp_handler.c`, `handler/handler.c` | listener, request parser with the command table, command handlers |
 | How does the firmware identify the board revision? | `main/device_config.c`, `main/adc.c` | reads a resistor divider on GPIO6 and reports an ID such as `601a-2` |
 | How does one firmware serve 5 V and 12 V boards? | `main/device_config.c`, `main/power/vcore.c` | the detected revision selects the board family and the input limits of the power stage |
@@ -209,6 +229,9 @@ Ten upstream files are not in this branch: seven CI workflow files in `.github/w
 flowchart TD
     APP["Phone app"] -->|"Bluetooth LE"| BLE["Bluetooth setup service<br/>main/ble"]
     APP -->|"TCP port 10800"| TCP["Local TCP service<br/>main/tcp_service"]
+    APP -->|"Internet"| CLOUD["Cloud service"]
+    LINK["Cloud connection<br/>main/cloud"] -->|"MQTT over TLS, when you switch it on"| CLOUD
+    LINK --> CFG
     WEB["Web browser"] -->|"HTTP"| AXE["AxeOS and REST API<br/>main/http_server"]
     TOOL["Factory test tool"] -->|"USB serial"| FAC["Factory protocol<br/>main/self_test, main/factory"]
     BLE --> CFG["Settings and state<br/>main/nvs_config.c, main/global_state.h"]
@@ -234,7 +257,7 @@ flowchart TD
     S3 --> S4["self_test: production test, final test or normal operation"]
     S4 --> S5["runtime_start: Wi-Fi (access point and station), Bluetooth setup service"]
     S5 --> S6["Power management task, runtime error task"]
-    S6 --> S7["REST server for AxeOS, network monitor, local TCP service on port 10800"]
+    S6 --> S7["REST server for AxeOS, cloud connection if it is on, network monitor, local TCP service on port 10800"]
     S7 --> S8["Wait for the network connection"]
     S8 --> S9["Start-up cooling"]
     S9 --> S10["ASIC initialization"]
@@ -335,34 +358,35 @@ The test limits are settings. Their default values for the 601a are in `config-6
 
 ## Network connections
 
-The table lists the outside connections of the local edition, as found in the source.
+The table lists the outside connections of this firmware, as found in the source.
 
 | Destination | Purpose | Source |
 |---|---|---|
 | The mining pool that the user sets. The board settings contain the upstream defaults `public-pool.io` port 21496 and, as fallback, `solo.ckpool.org` port 3333. | Stratum | `components/stratum/`, `main/tasks/stratum_task.c` |
+| `cloud.ustarminer.com`, port 8883, while you have the cloud switched on. The name is the build setting `CONFIG_STARMINER_CLOUD_HOST`. | status and commands for the phone app (MQTT over TLS) | `main/cloud/cloud_link.c` |
 | Time servers. The default list is `time1.aliyun.com`, `time.google.com`, `0.pool.ntp.org`, `1.pool.ntp.org`; it is the setting `ntp_server`. | clock (SNTP) | `components/connect/connect.c` |
 | DNS servers. Name resolution uses the server from DHCP, with 8.8.8.8 and 1.1.1.1 as backup. | name resolution | `components/connect/connect.c` |
 | 223.5.5.5, 114.114.114.114, 1.1.1.1, 8.8.8.8 | connectivity check: one DNS query every 30 seconds, to one of the four servers in turn | `main/network_probe.c` |
 | `mempool.space`, `blockstream.info` | check of the newest block (height and hash): about every 10 minutes, and more often after the device finds a block candidate | `main/network_monitor.c` |
 | The download address of a firmware upgrade | firmware upgrade, when one is started over the local TCP service | `main/upgrade/upgrade_transport.c` |
 
-The setting `http_server` keeps its default value `https://warranty.ustarminer.com` in the board settings (`config-601a.cvs`). The local edition does not connect to this address. The pages of AxeOS contain links to the app stores, to `ustarminer.com`, `ustarminer.github.io` and GitHub, and to the statistics pages of some pools; these links open in the user's browser.
+The setting `http_server` keeps its default value `https://warranty.ustarminer.com` in the board settings (`config-601a.cvs`). The firmware does not connect to this address; the name of the cloud server is part of the build. The pages of AxeOS contain links to the app stores, to `ustarminer.com`, `ustarminer.github.io` and GitHub, and to the statistics pages of some pools; these links open in the user's browser.
 
 ## Building and installing
 
 [`BUILD.md`](./BUILD.md) gives the requirements, the commands, a Docker recipe, the output files and the ways to install a build. In short:
 
 ```sh
-git clone -b 601a-local https://github.com/ustarminer/StarMiner.git
+git clone -b 601a-cloud https://github.com/ustarminer/StarMiner.git
 cd StarMiner
-git checkout V1.0.1-rc.17-local.3
+git checkout V1.0.1-rc.17-cloud.1
 # put LVGL 9.3.0 into components/lvgl__lvgl/ (see BUILD.md), then:
 ./package_with_config.sh --release --non-factory --lt-upgrade 601a
 ```
 
 ## Testing
 
-Firmware built from `V1.0.1-rc.17-local.2` was tested on real 601a hardware on 2026-12-21. It was installed over USB and connected to Wi-Fi through the hotspot page of the device. An unattended functional pass followed: 372 checks in about three hours. The pass covered:
+The local edition that this firmware is made from was tested on real 601a hardware on 2026-12-21, in its version `V1.0.1-rc.17-local.2`. It was installed over USB and connected to Wi-Fi through the hotspot page of the device. An unattended functional pass followed: 372 checks in about three hours. The pass covered:
 
 - mining on a public pool, and the change to the fallback pool and back;
 - the web interface and the local TCP service on port 10800, with their request rules, time limits and the placeholder `*****`;
@@ -370,17 +394,21 @@ Firmware built from `V1.0.1-rc.17-local.2` was tested on real 601a hardware on 2
 - voltage tuning, fan control and the fixed core voltage;
 - the installation of firmware and web files through the web interface, the refusal of damaged files, and the recovery page.
 
+On 2026-12-24 the device test ran on `V1.0.1-rc.17-cloud.1` with all its levels, while the miner was connected to the cloud: 258 passed, 0 failed, 2 skipped. With the commands of the phone app, the miner was added to an account, read, switched off and on, and given new pools, a new frequency and a new voltage. After every restart it was back in the cloud by itself. Over Bluetooth, it took Wi-Fi settings and joined the network with them, and it refused commands with a wrong checksum, a wrong length or an unknown number. Every check of the device test, with the answer that came back, is on [ustarminer.github.io/tests](https://ustarminer.github.io/tests/).
+
 The folder [`test-kit/`](./test-kit/README.md) contains test programs that run on your own computer. The device test covers 253 checks selected from that pass, and seven more for the changes in `V1.0.1-rc.17-local.3`:
 
 | Program | What it checks | What it needs |
 |---|---|---|
 | `test-kit/host/run.sh` | the request rules in `main/request_guard.h`, 215 cases | GCC or Clang |
+| `test-kit/host/cloud.sh` | the messages, the decisions and the web answers of `main/cloud/`, on your computer | GCC, ESP-IDF v5.5.2 |
 | `test-kit/emulator/run.sh` | the 25 unit tests of `test-ci/`, in the ESP32-S3 emulator | ESP-IDF v5.5.2 |
-| `test-kit/emulator/firmware.sh` | the whole firmware in the ESP32-S3 emulator, with 185 checks of the device test | ESP-IDF v5.5.2, Node.js 22 |
+| `test-kit/emulator/firmware.sh` | the whole firmware in the ESP32-S3 emulator, with 185 checks of the device test and 217 checks of the cloud | ESP-IDF v5.5.2, Node.js 22, openssl |
 | `test-kit/device/device_test.py` | a running 601a in your own network, 260 checks | Python 3 |
 
 ```sh
 test-kit/host/run.sh
+test-kit/host/cloud.sh
 test-kit/emulator/run.sh
 test-kit/emulator/firmware.sh
 python3 test-kit/device/device_test.py 192.168.1.50
@@ -388,27 +416,27 @@ python3 test-kit/device/device_test.py 192.168.1.50
 
 `firmware.sh` needs no board. It builds this source, starts it in the emulator of Espressif, and uses it the way a browser and an app do: it changes settings, restarts the firmware, puts it to sleep and installs an update. The source stays as it is for this; one extra component of the test build leaves out the parts that belong to the board.
 
+The cloud of these tests is a small server on your own computer, with a certificate that is made on the spot. It plays the friendly cloud first and then everybody who should not get in: wrong certificates, repeated and invented signatures, commands that do not exist, broken and endless messages. After each of them, the miner is alive and doing its work.
+
 Without further arguments, the device test only reads. The other levels change settings and put them back; the readme of the folder describes each level.
 
-On 2026-12-22 the device received its Wi-Fi settings over Bluetooth, and all levels of the device test ran on it. The result: 251 passed, 0 failed, 2 skipped. On 2026-12-24 the device test ran on `V1.0.1-rc.17-local.3` with all its levels: 258 passed, 0 failed, 2 skipped. This version was also installed over the firmware `V1.0.1-rc.17`, with the two commands of [`BUILD.md`](./BUILD.md#over-the-web-interface), and all settings stayed as they were. Every check of the device test, with the answer that came back, is on [ustarminer.github.io/tests](https://ustarminer.github.io/tests/).
-
-The workflow files `build.yml` and `software-tests.yml` in `.github/workflows/` run the build of [`BUILD.md`](./BUILD.md), the 215 cases, the unit tests and the whole firmware in the emulator for each push to this branch and for each pull request to it.
+The workflow files `build.yml` and `software-tests.yml` in `.github/workflows/` run the build of [`BUILD.md`](./BUILD.md) and the four programs that need no device for each push to this branch and for each pull request to it.
 
 ## Checks on the published source
 
-- The four tags were cloned and built in a clean container (`espressif/idf:v5.5.2` with Node.js 22), with the commands in `BUILD.md`: `V1.0.1-rc.17-local.3` on 2026-12-24, the others on 2026-12-21. All four builds complete. The application images report the name of their tag as the version, the project name `esp-miner` and ESP-IDF `v5.5.2`.
+- `V1.0.1-rc.17-cloud.1` was cloned and built on 2026-12-24 in a clean container (`espressif/idf:v5.5.2` with Node.js 22), with the commands in `BUILD.md`. The application image reports the version `V1.0.1-rc.17-cloud.1`, the project name `esp-miner` and ESP-IDF `v5.5.2`.
 - The build changes no tracked file. After a build, `git status` lists only the LVGL folder that the build guide adds.
-- A complete image of `V1.0.1-rc.17-local.2` with the `--debug` log level was started in the ESP32-S3 emulator of Espressif (QEMU). The boot loader loads the application, and the application finds the PSRAM and reports its version.
-- Every source file that is built into the firmware was compared with the source of the firmware version. The only differences are the ones that `NOTICE.md` lists.
-- The functions of `main/request_guard.h` were run in a host test with 215 cases, compiled with the address and undefined-behaviour checks of GCC. Each correction was reviewed line by line together with the code that calls it.
-- The linked application contains no function of the ESP-IDF MQTT client.
-- The file paths, function names and constants in this readme were checked against the tree of `V1.0.1-rc.17-local.3` with a script.
+- Every source file that is built into the firmware was compared with `V1.0.1-rc.17-local.3`. The only differences are the ones that `NOTICE.md` lists.
+- The functions of `main/request_guard.h` were run in a host test with 215 cases, compiled with the address and undefined-behaviour checks of GCC.
+- The parts of `main/cloud/` that decide what goes out, what comes in and when to connect were compiled with the same checks. The host test looks at them more than 34 million times: at every message and every command, at two million events in random order, and at 150,000 broken messages.
+- To check the tests themselves, 72 protections in `main/cloud/` were broken on purpose, one at a time. The tests noticed every one.
+- The file paths in this readme were checked against the tree of `V1.0.1-rc.17-cloud.1` with a script.
 
 ## Licence
 
 The firmware is licensed under the GNU General Public License v3.0, the licence of ESP-Miner. The full text is in `LICENSE`. The software is provided as is, without any warranty; see sections 15 and 16 of the licence. Bitaxe, ESP-Miner, AxeOS and other third-party names remain the property of their respective owners; they are named here for attribution and compatibility context only.
 
-Source location: https://github.com/ustarminer/StarMiner/tree/601a-local
+Source location: https://github.com/ustarminer/StarMiner/tree/601a-cloud
 
 ## Maintainer
 

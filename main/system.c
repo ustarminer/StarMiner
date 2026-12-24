@@ -36,6 +36,7 @@
 #include "asic_reset.h"
 #include "stratum_task.h"
 #include "work_queue.h"
+#include "cloud/cloud_link.h"
 #include "http_client/http_client.h"
 #include "network_monitor.h"
 #include "factory/factory_settings.h"
@@ -220,6 +221,7 @@ void SYSTEM_factory_reset_with_restart(bool restart_after_reset)
     system_reset_pool_config_to_factory_defaults();
     nvs_config_set_string(NVS_CONFIG_SECRET_KEY, "");
     nvs_config_set_string(NVS_CONFIG_HTTP_SERVER_URL, "https://warranty.ustarminer.com");
+    cloud_link_factory_reset(); // first, because the cloud writes the next two as well
     nvs_config_set_bool(NVS_CONFIG_HTTP_SERVER_REGISTER, false);
     nvs_config_set_bool(NVS_CONFIG_HTTP_SERVER_BIND_USER, false);
     nvs_config_set_bool(NVS_CONFIG_OVERHEAT_MODE, false);

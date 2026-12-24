@@ -121,6 +121,26 @@ menu "Bitaxe Configuration"
             63-step fan setting mapping.
 endmenu
 
+menu "StarMiner Cloud"
+
+    config STARMINER_CLOUD_HOST
+        string "Name of the cloud server"
+        default "cloud.ustarminer.com"
+        help
+            The server that the miner connects to when its owner switches the cloud on. The
+            default is the StarMiner Cloud. The miner checks the certificate of the server
+            against this name. Make it empty for a firmware without a cloud: the page "Cloud"
+            of the web interface then says so, and everything else works as usual.
+
+    config STARMINER_CLOUD_PORT
+        int "Port of the cloud server"
+        range 1 65535
+        default 8883
+        help
+            The miner speaks MQTT over TLS, and 8883 is the usual port for that.
+
+endmenu
+
 menu "Stratum Configuration"
 
     config STRATUM_URL

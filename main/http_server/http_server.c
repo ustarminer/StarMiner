@@ -37,6 +37,7 @@
 
 #include "cJSON.h"
 #include "app_version.h"
+#include "cloud/cloud_page.h"
 #include "global_state.h"
 #include "http_client/http_client.h"
 #include "mqtt/mqtt_client.h"
@@ -3048,7 +3049,7 @@ esp_err_t start_rest_server(void * pvParameters)
     // Keep headroom for the three theme handlers and the final API/static
     // wildcard handlers. If this table fills, the Web UI route is registered
     // last and would otherwise silently fall through to the 404 redirect.
-    config.max_uri_handlers = 48;
+    config.max_uri_handlers = 50;
     config.close_fn = websocket_close_fn;
     config.lru_purge_enable = true;
 
@@ -3074,6 +3075,8 @@ esp_err_t start_rest_server(void * pvParameters)
         .user_ctx = rest_context
     };
     httpd_register_uri_handler(server, &system_info_get_uri);
+
+    REST_CHECK(cloud_page_register(server) == ESP_OK, "Register cloud handlers failed", err_handlers);
 
     httpd_uri_t voltage_memory_get_uri = {
         .uri = "/api/system/voltage-tuning", .method = HTTP_GET,

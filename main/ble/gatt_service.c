@@ -10,6 +10,7 @@
 #include <inttypes.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/semphr.h"
 #include "esp_system.h"
 #include "esp_wifi.h"
 #include "esp_log.h"
@@ -246,6 +247,11 @@ typedef struct _gatt_service_t {
 static uint8_t heart_rate_val[2] = {0};
 static gatt_service_t *m_gatt_service = NULL;
 static bool s_ble_reinit_in_progress = false;
+static bool s_ble_reinit_again = false; // somebody asked for another start while one was running
+/* Two tasks live as long as the miner, but the service under them is replaced when it starts
+ * again. Whoever holds this lock can be sure that the service stays. */
+static SemaphoreHandle_t s_service_lock = NULL;
+static bool s_phone_connected = false;
 
 static bool schedule_ble_reinit_if_needed(void);
 
@@ -329,12 +335,70 @@ static void ble_reinit_task(void *arg)
 {
     GlobalState *global_state = (GlobalState *)arg;
 
-    gatt_service_deinit();
-    vTaskDelay(pdMS_TO_TICKS(100));
-    gatt_service_init(global_state, ble_pair_mode_enabled());
-
-    s_ble_reinit_in_progress = false;
+    do {
+        do {
+            __atomic_store_n(&s_ble_reinit_again, false, __ATOMIC_SEQ_CST);
+            gatt_service_deinit();
+            vTaskDelay(pdMS_TO_TICKS(100));
+            gatt_service_init(global_state, ble_pair_mode_enabled());
+        } while (__atomic_load_n(&s_ble_reinit_again, __ATOMIC_SEQ_CST));
+        __atomic_store_n(&s_ble_reinit_in_progress, false, __ATOMIC_SEQ_CST);
+        // A request that came in between those two lines counts on us, unless it could start a task.
+    } while (__atomic_load_n(&s_ble_reinit_again, __ATOMIC_SEQ_CST) &&
+             !__atomic_exchange_n(&s_ble_reinit_in_progress, true, __ATOMIC_SEQ_CST));
     vTaskDelete(NULL);
+}
+
+/* True when the service is on its way to a new start, whoever has asked for it. */
+static bool start_ble_reinit(GlobalState *global_state)
+{
+    if (__atomic_exchange_n(&s_ble_reinit_in_progress, true, __ATOMIC_SEQ_CST)) {
+        return true;
+    }
+
+    BaseType_t task_ok = xTaskCreateWithCaps(ble_reinit_task,
+                                             "BLE Reinit",
+                                             8 * 1024,
+                                             (void *)global_state,
+                                             5,
+                                             NULL,
+                                             MALLOC_CAP_SPIRAM);
+    if (task_ok != pdPASS) {
+        task_ok = xTaskCreate(ble_reinit_task,
+                              "BLE Reinit",
+                              8 * 1024,
+                              (void *)global_state,
+                              5,
+                              NULL);
+    }
+
+    if (task_ok != pdPASS) {
+        __atomic_store_n(&s_ble_reinit_in_progress, false, __ATOMIC_SEQ_CST);
+        ESP_LOGE(GATTS_TAG, "Failed to create BLE reinit task");
+        return false;
+    }
+
+    return true;
+}
+
+void gatt_service_restart(bool always)
+{
+    if (!s_service_lock) {
+        return; // it has never been started, and will read the new settings when it is
+    }
+    xSemaphoreTake(s_service_lock, portMAX_DELAY);
+    GlobalState *global_state = m_gatt_service ? m_gatt_service->global_STATE : NULL;
+    // A phone may be in the middle of something. When it goes, schedule_ble_reinit_if_needed() has another look.
+    const bool wait_for_phone = !always && __atomic_load_n(&s_phone_connected, __ATOMIC_SEQ_CST);
+    const bool needed = always || !m_gatt_service || m_gatt_service->s_ble_pair_on_connect != ble_pair_mode_enabled();
+    xSemaphoreGive(s_service_lock);
+    if (!needed || wait_for_phone) {
+        return;
+    }
+    __atomic_store_n(&s_ble_reinit_again, true, __ATOMIC_SEQ_CST);
+    if (global_state) {
+        start_ble_reinit(global_state);
+    }
 }
 
 static bool schedule_ble_reinit_if_needed(void)
@@ -350,34 +414,7 @@ static bool schedule_ble_reinit_if_needed(void)
         return false;
     }
 
-    if (s_ble_reinit_in_progress) {
-        return true;
-    }
-
-    s_ble_reinit_in_progress = true;
-    BaseType_t task_ok = xTaskCreateWithCaps(ble_reinit_task,
-                                             "BLE Reinit",
-                                             8 * 1024,
-                                             (void *)service->global_STATE,
-                                             5,
-                                             NULL,
-                                             MALLOC_CAP_SPIRAM);
-    if (task_ok != pdPASS) {
-        task_ok = xTaskCreate(ble_reinit_task,
-                              "BLE Reinit",
-                              8 * 1024,
-                              (void *)service->global_STATE,
-                              5,
-                              NULL);
-    }
-
-    if (task_ok != pdPASS) {
-        s_ble_reinit_in_progress = false;
-        ESP_LOGE(GATTS_TAG, "Failed to create BLE reinit task");
-        return false;
-    }
-
-    return true;
+    return start_ble_reinit(service->global_STATE);
 }
 
 static bool timezone_code_to_string(int8_t code, char *out, size_t out_len)
@@ -547,13 +584,11 @@ static void print_notify_status(uint64_t status)
 
 static void user_notify_task(void* param)
 {
-    gatt_service_t *service = m_gatt_service;
-    if(!service){
-        return;
-    }
     ESP_LOGI(GATTS_TAG, "User Notify Task Start (miner)");
     while (1) {
-        if (service->ccc_enabled[MINER_PROFILE_APP_ID] && service->miner_ud_notify_handle != 0 && gl_profile_tab[MINER_PROFILE_APP_ID].gatts_if != ESP_GATT_IF_NONE) {
+        xSemaphoreTake(s_service_lock, portMAX_DELAY);
+        gatt_service_t *service = m_gatt_service;
+        if (service && service->ccc_enabled[MINER_PROFILE_APP_ID] && service->miner_ud_notify_handle != 0 && gl_profile_tab[MINER_PROFILE_APP_ID].gatts_if != ESP_GATT_IF_NONE) {
 
             ESP_LOGI(GATTS_TAG, "is_connected=%d, ap_enabled=%d", service->global_STATE->SYSTEM_MODULE.is_connected ? 1 : 0, service->global_STATE->SYSTEM_MODULE.ap_enabled ? 1 : 0);
             BYTE2BIT_CONFIG_U64(service->notify_param.status, USER_STATUS_TYPE_WIRELESS_STATION, service->global_STATE->SYSTEM_MODULE.is_connected ? 1 : 0);
@@ -579,6 +614,7 @@ static void user_notify_task(void* param)
             }
             print_notify_status(service->notify_param.status);
         }
+        xSemaphoreGive(s_service_lock);
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
 }
@@ -633,19 +669,18 @@ static void gap_event_handler(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param
 static void heart_rate_task(void* param)
 {
     static uint8_t heart_rate;
-    gatt_service_t *service = m_gatt_service;
-    if(!service){
-        return;
-    }
     ESP_LOGI(GATTS_TAG, "Heart Rate Task Start");
     while (1) {
-        if (service->hrs_create_cmpl) {
+        xSemaphoreTake(s_service_lock, portMAX_DELAY);
+        gatt_service_t *service = m_gatt_service;
+        if (service && service->hrs_create_cmpl) {
             heart_rate = 60 + (uint8_t)(esp_random() % 21);
             heart_rate_val[1] = heart_rate;
             if (gl_profile_tab[HEART_PROFILE_APP_ID].char_handle) {
                 esp_ble_gatts_set_attr_value(gl_profile_tab[HEART_PROFILE_APP_ID].char_handle, 2, heart_rate_val);
             }
         }
+        xSemaphoreGive(s_service_lock);
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
 }
@@ -1301,6 +1336,7 @@ static void miner_gatts_profile_event_handler(esp_gatts_cb_event_t event, esp_ga
             BYTE2BIT_CONFIG_U64(service->notify_param.status, USER_STATUS_TYPE_BT_PAIRED, 0);
             BYTE2BIT_CONFIG_U64(service->notify_param.status, USER_STATUS_TYPE_BT_TRUST, 0);
         }
+        __atomic_store_n(&s_phone_connected, true, __ATOMIC_SEQ_CST);
         gl_profile_tab[MINER_PROFILE_APP_ID].conn_id = param->connect.conn_id;
         memcpy(service->s_remote_bda, param->connect.remote_bda, sizeof(esp_bd_addr_t));
         service->s_has_remote_bda = true;
@@ -1310,6 +1346,7 @@ static void miner_gatts_profile_event_handler(esp_gatts_cb_event_t event, esp_ga
         break;
     case ESP_GATTS_DISCONNECT_EVT:
         service->ccc_enabled[MINER_PROFILE_APP_ID] = false;
+        __atomic_store_n(&s_phone_connected, false, __ATOMIC_SEQ_CST);
         schedule_ble_reinit_if_needed();
         break;
     default:
@@ -1490,10 +1527,18 @@ void gatt_service_init(void *pvParameters, bool s_ble_pair)
         return;
     }
 
-    if(m_gatt_service){
-        free(m_gatt_service);
-        m_gatt_service = NULL;
+    if (!s_service_lock) {
+        s_service_lock = xSemaphoreCreateMutex();
+        if (!s_service_lock) {
+            ESP_LOGE(GATTS_TAG, "no memory for the service lock");
+            return;
+        }
     }
+    xSemaphoreTake(s_service_lock, portMAX_DELAY);
+    free(m_gatt_service);
+    m_gatt_service = NULL;
+    __atomic_store_n(&s_phone_connected, false, __ATOMIC_SEQ_CST);
+    xSemaphoreGive(s_service_lock);
 
 
     char *ssid = nvs_config_get_string(NVS_CONFIG_WIFI_SSID);
@@ -1691,9 +1736,13 @@ void gatt_service_init(void *pvParameters, bool s_ble_pair)
         ESP_LOGE(GATTS_TAG, "set local  MTU failed, error code = %x", ret);
     }
 
-    /* BLE GATT stacks: allocate >= 8KB (in PSRAM) */
-    xTaskCreateWithCaps(heart_rate_task, "Heart Rate", 8 * 1024, NULL, 5, NULL, MALLOC_CAP_SPIRAM);
-    xTaskCreateWithCaps(user_notify_task, "User Notify", 8 * 1024, NULL, 5, NULL, MALLOC_CAP_SPIRAM);
+    /* BLE GATT stacks: allocate >= 8KB (in PSRAM). They go on when the service starts again. */
+    static bool tasks_started = false;
+    if (!tasks_started) {
+        tasks_started = true;
+        xTaskCreateWithCaps(heart_rate_task, "Heart Rate", 8 * 1024, NULL, 5, NULL, MALLOC_CAP_SPIRAM);
+        xTaskCreateWithCaps(user_notify_task, "User Notify", 8 * 1024, NULL, 5, NULL, MALLOC_CAP_SPIRAM);
+    }
 
     show_bonded_devices();
     //remove_all_bonded_devices();

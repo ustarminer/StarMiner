@@ -33,6 +33,7 @@ export class AppMenuComponent implements OnInit {
 
           { label: 'Pool', icon: 'pi pi-fw pi-server', routerLink: ['pool'] },
           { label: 'Network', icon: 'pi pi-fw pi-wifi', routerLink: ['network'] },
+          { label: 'Cloud', icon: 'pi pi-fw pi-cloud', routerLink: ['cloud'] },
           { label: 'Theme', icon: 'pi pi-fw pi-palette', routerLink: ['design'] },
           { label: 'Settings', icon: 'pi pi-fw pi-cog', routerLink: ['settings'] },
           { label: 'Update', icon: 'pi pi-fw pi-sync', routerLink: ['update'] },

@@ -14,6 +14,7 @@
 #include "thermal.h"
 #include "esp_timer.h"
 #include "asic.h"
+#include "cloud/cloud_link.h"
 #include "http_client/http_client.h"
 #include "mqtt/mqtt_client.h"
 #include "runtime_error.h"
@@ -312,7 +313,10 @@ static void screen_boot_mode_button_press(void)
 static const char *get_screen_server_status_string(void)
 {
     if (!nvs_config_get_bool(NVS_CONFIG_HTTP_SERVER_REGISTER)) {
-        return "unreg";
+        // The app wants to add this miner, but its owner has to verify or connect it on the web page first.
+        cloud_view_t cloud;
+        cloud_link_view(&cloud);
+        return cloud.app_waits ? "see web page" : "unreg";
     }
 
     return (http_client_get_status() == HTTP_CLIENT_STATUS_ONLINE) ? "online" : "offline";

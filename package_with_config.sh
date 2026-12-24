@@ -52,8 +52,8 @@ What it does:
       and a temporary sdkconfig overlay for log levels:
         --debug   -> CONFIG_LOG_DEFAULT/MAXIMUM_LEVEL=INFO
         --release -> CONFIG_LOG_DEFAULT/MAXIMUM_LEVEL=WARN
-  12) The global TLS bundle always appends every certificate under main/certs/
-      to the default public certificate authorities.
+  12) The global TLS bundle holds the public certificate authorities in the
+      list of ESP-IDF, and nothing is added to it.
   13) If --all is given (batch target mode only), package all four combinations:
       debug/release x factory/non-factory
   14) If --lt-upgrade is given, also generate LT OTA packages from the

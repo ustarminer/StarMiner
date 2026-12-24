@@ -1,10 +1,11 @@
 #!/bin/bash
-# Builds the whole firmware, starts it in the ESP32-S3 emulator (QEMU) and runs the device tests on it.
+# Builds the whole firmware, starts it in the ESP32-S3 emulator (QEMU) and runs the device tests on it. After
+# them come the tests of the cloud part, with a cloud that runs on this computer (see cloud/test_cloud.py).
 #
 # The parts that need the board are left out: mining chip, sensors, fan, display and radio. The rest is
 # the code of the release build. How this works is explained in firmware/start/emulator_start.c.
 #
-# Needs an activated ESP-IDF v5.5.2 environment with its emulator (see run.sh), and two things that
+# Needs openssl, an activated ESP-IDF v5.5.2 environment with its emulator (see run.sh), and two things that
 # BUILD.md also needs: LVGL 9.3.0 in components/lvgl__lvgl/, and the web interface, built with
 #     (cd main/http_server/axe-os && npm ci && npm run build)
 # usage: firmware.sh [--stay] [output folder]      the default folder is build/emulator/ in the repository
@@ -23,17 +24,23 @@ mkdir -p "$out"
 out=$(cd "$out" && pwd)
 web_port=${WEB_PORT:-8080}           # the ports of this computer that lead to the firmware
 service_port=${SERVICE_PORT:-10800}
+button_port=${BUTTON_PORT:-8081}       # and to its button, see firmware/start/reset_button.c
 
-for tool in idf.py esptool.py qemu-system-xtensa; do
+for tool in idf.py esptool.py qemu-system-xtensa openssl; do
     command -v "$tool" >/dev/null || { echo "$tool was not found: activate ESP-IDF first" >&2; exit 2; }
 done
 [ -f "$root/main/http_server/axe-os/dist/axe-os/version.txt" ] || { echo "The web interface is not built, see the top of this file." >&2; exit 2; }
 
 # ---- build ----------------------------------------------------------------------------------------
 # the configuration that package_with_config.sh --debug makes for the board, and the lines for the emulator
-cat "$root/sdkconfig" - "$here/firmware/emulator.defaults" > "$out/new.defaults" <<'CONFIG'
+# - and a cloud that nobody else has: its name, and the authority that has signed its certificate
+[ -f "$out/certificates/authority.pem" ] || "$here/cloud/certificates.sh" "$out/certificates"
+cat "$root/sdkconfig" - "$here/firmware/emulator.defaults" > "$out/new.defaults" <<CONFIG
 
 CONFIG_BOARD_POWER_INPUT_ADC_DETECT_ENABLED=y
+CONFIG_STARMINER_CLOUD_HOST="cloud.test"
+CONFIG_MBEDTLS_CUSTOM_CERTIFICATE_BUNDLE=y
+CONFIG_MBEDTLS_CUSTOM_CERTIFICATE_BUNDLE_PATH="$out/certificates/authority.pem"
 CONFIG
 if cmp -s "$out/new.defaults" "$out/sdkconfig.defaults"; then
     rm "$out/new.defaults"
@@ -76,7 +83,7 @@ stop_firmware() {
 trap stop_firmware EXIT
 
 # start_firmware [OPTION...]: starts the emulator, again if it runs already, and waits until the firmware answers.
-# restrict=on: the firmware can be reached through the two ports, and has no way out of the emulator.
+# hostfwd: the ports that lead to the firmware. The only server that it looks for is the test cloud.
 start_firmware() {
     stop_firmware
     local before second
@@ -87,7 +94,7 @@ start_firmware() {
         -global driver=nvram.esp32s3.efuse,property=drive,value=efuse \
         -global driver=timer.esp32s3.timg,property=wdt_disable,value=true \
         -global driver=ssi_psram,property=is_octal,value=true \
-        -nic "user,model=open_eth,restrict=on,hostfwd=tcp:127.0.0.1:$web_port-:80,hostfwd=tcp:127.0.0.1:$service_port-:10800" \
+        -nic "user,model=open_eth,hostfwd=tcp:127.0.0.1:$button_port-:1,hostfwd=tcp:127.0.0.1:$web_port-:80,hostfwd=tcp:127.0.0.1:$service_port-:10800" \
         -serial mon:stdio < /dev/null >> "$log" 2>&1 &
     emulator=$!
     for ((second = 0; second < 90; second++)); do
@@ -115,6 +122,8 @@ device_test() { # RESULTS LEVEL...: the device tests, see test-kit/device/
 }
 start_firmware
 device_test results.txt read settings control
+python "$here/cloud/test_cloud.py" --certificates "$out/certificates" --log "$log" --web-port "$web_port" --service-port "$service_port" \
+    --button-port "$button_port" --output "$out/results-cloud.txt" || result=1
 
 # An update changes which parts of the flash are visible in the memory. With a thread for each core, the emulator
 # itself can fall over at that moment. So one thread runs both cores in turns here. The price is a less exact clock.
@@ -126,5 +135,5 @@ if grep -a -E 'Guru Meditation|abort\(\) was called|assert failed|CORRUPT HEAP|s
     echo "The firmware crashed, see $log" >&2
     result=1
 fi
-grep -a 'emulator: \(memory\|stack\)' "$log" | tail -n 3
+grep -a 'emulator: \(memory\|stack\)' "$log" | tail -n 4
 exit $result

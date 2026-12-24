@@ -1,0 +1,180 @@
+<!-- Copyright (C) 2026 StarMiner, https://github.com/ustarminer
+     Written by SatSmith, https://github.com/satsmith
+     SPDX-License-Identifier: GPL-3.0-only -->
+<div class="card cloud">
+    <div class="flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+        <h2 class="m-0">StarMiner Cloud</h2>
+        <span *ngIf="state && screen !== 'unavailable'" class="pill" [ngClass]="pill.look" role="status">{{ pill.text }}</span>
+    </div>
+
+    <p *ngIf="!reachable" class="notice">The miner does not answer.</p>
+    <p *ngIf="!state && reachable" class="text-500">One moment …</p>
+
+    <ng-container *ngIf="state">
+        <p *ngIf="notice" class="notice">{{ notice }}</p>
+        <p *ngIf="state.unsaved" class="notice">The miner could not store the last change yet. Please keep it switched on: it tries again every few seconds.</p>
+
+        <ng-container [ngSwitch]="screen">
+
+            <p *ngSwitchCase="'unavailable'">
+                This firmware was built without the address of a cloud. Everything else works as usual.
+            </p>
+
+            <p *ngSwitchCase="'no-network'">
+                The miner is not connected to your Wi-Fi. Set that up first, on the page <a routerLink="/network">Network</a>.
+            </p>
+
+            <!-- The first time, and every time that the miner gets a new key -->
+            <ng-container *ngSwitchCase="'verify'">
+                <p *ngIf="question !== 'new-key'">
+                    Check and control your miner from the StarMiner app when you are away from home.
+                    Mining, this page and the local network work without it.
+                </p>
+                <p *ngIf="question === 'new-key'">
+                    You confirm once more at GitHub, and the miner gets a new key. The old one stops working at once,
+                    also if somebody has copied it. After that, add the miner in the StarMiner app again.
+                </p>
+                <h3>What the cloud gets</h3>
+                <ul>
+                    <li>Your GitHub name and e-mail address, the serial number of this miner, and when you have accepted the terms of use.</li>
+                    <li>The status of the miner: speed, temperature, settings, pools and its addresses in your network. No passwords.</li>
+                    <li>A log of its connections with your internet address. It is deleted after one year at the latest.</li>
+                </ul>
+                <h3>Why</h3>
+                <p>
+                    To show the miner in your app, and to reach you if somebody else uses the number of your miner
+                    or when there is a security fix.
+                </p>
+                <h3>Who it is for</h3>
+                <p>This free service is for genuine StarMiner miners. To keep every owner safe, we ask you for a promise first.</p>
+                <div class="promise my-4">
+                    <div class="flex align-items-start gap-2">
+                        <p-checkbox name="promise" inputId="promise" [(ngModel)]="promised" [binary]="true"></p-checkbox>
+                        <label for="promise">This is a genuine StarMiner miner. It is mine, or I may use it, and its serial number is its own. I accept the terms of use.</label>
+                    </div>
+                    <p class="text-500 mt-2 mb-2">If this is not true, the service can be stopped for the miner and for the whole account, and any loss is your own risk.</p>
+                    <button pButton type="button" class="p-button-secondary p-button-outlined" [label]="showTerms ? 'Close the terms of use' : 'Read the terms of use'" (click)="showTerms = !showTerms"></button>
+                    <div *ngIf="showTerms" class="terms mt-3">
+                        <p>With StarMiner Cloud you can check and control your miner from the StarMiner app when you are away from home. It is free of charge. Please read these terms before you verify a miner. They keep the service safe for everybody.</p>
+                        <h4>Who it is for</h4>
+                        <p>The service is for genuine StarMiner miners, and for the people who own them or have the owner's permission.</p>
+                        <h4>What you promise</h4>
+                        <ul>
+                            <li>The miner is a genuine StarMiner miner. It is yours, or its owner lets you use it.</li>
+                            <li>Its serial number and identity are its own. You have not changed them, and you have not taken them from another device.</li>
+                            <li>The GitHub account is yours, and what you tell us is true.</li>
+                            <li>You do not disturb the service, or the miners and data of other people.</li>
+                        </ul>
+                        <h4>What we may do</h4>
+                        <p>The safety of all owners comes first. If a miner is not genuine, if it uses the identity of another device, or if the service is misused, we may stop the service for this miner, close the registration of the account, and end the access of all its miners. We may do this at any time, and we may ask for proof of purchase.</p>
+                        <h4>What you should know</h4>
+                        <ul>
+                            <li>Your miner does not depend on this service. Mining, the page of the miner and your local network work without it.</li>
+                            <li>If you use the service with a device that it is not made for, you do so at your own risk. It may stop at any time, the settings may not fit the hardware, and any damage, lost income or other loss is yours to bear.</li>
+                            <li>The service is free and comes without a guarantee. It can be interrupted, changed or ended. Do not rely on it alone to look after a device that produces heat.</li>
+                            <li>One account can register up to five miners. If you have more, please write to us.</li>
+                        </ul>
+                        <h4>Your data</h4>
+                        <p>The page of the miner shows what the service stores, and why. If you want us to delete your data, please write to us.</p>
+                        <h4>Questions</h4>
+                        <p>{{ support }}</p>
+                    </div>
+                </div>
+                <div class="flex align-items-center gap-2 my-4">
+                    <p-checkbox name="news" inputId="news" [(ngModel)]="news" [binary]="true"></p-checkbox>
+                    <label for="news">Also send me news for developers</label>
+                </div>
+                <ng-container *ngTemplateOutlet="pools"></ng-container>
+                <div class="flex flex-wrap gap-2">
+                    <button pButton type="button" icon="pi pi-github" label="Verify with GitHub" [disabled]="!promised" (click)="press('verify')"></button>
+                    <button *ngIf="question" pButton type="button" class="p-button-secondary p-button-outlined" label="Back" (click)="question = undefined"></button>
+                </div>
+            </ng-container>
+
+            <!-- GitHub wants to see the code -->
+            <ng-container *ngSwitchCase="'code'">
+                <ol>
+                    <li>Copy this code: <span class="code">{{ state.code }}</span></li>
+                    <li>Enter it at GitHub: <span class="font-medium">{{ state.link.replace('https://', '') }}</span></li>
+                </ol>
+                <p class="text-500 mt-3">
+                    Only enter the code if you have pressed the button on this page yourself. GitHub then names
+                    <strong>StarMiner Cloud</strong>, which asks to read your e-mail address and for nothing else.
+                    If you see something different there, cancel it.
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    <button pButton type="button" icon="pi pi-copy" label="Copy the code and open GitHub" (click)="copyAndOpen()"></button>
+                    <button pButton type="button" class="p-button-secondary p-button-outlined" label="Cancel" (click)="press('cancel')"></button>
+                </div>
+            </ng-container>
+
+            <ng-container *ngSwitchCase="'wait'">
+                <p>{{ state.mode === 'releasing' ? 'The miner is saying goodbye to the cloud …' : 'The miner is asking the cloud for a code …' }}</p>
+                <button pButton type="button" class="p-button-secondary p-button-outlined" label="Cancel" (click)="press('cancel')"></button>
+            </ng-container>
+
+            <!-- Verified -->
+            <ng-container *ngSwitchCase="'account'">
+                <table class="mb-3">
+                    <tr>
+                        <td class="text-500 pr-4">Verified developer</td>
+                        <td>{{ state.developer }} <i class="pi pi-check-circle ml-1" title="verified"></i></td>
+                    </tr>
+                    <tr>
+                        <td class="text-500 pr-4">This miner</td>
+                        <td class="line-break-anywhere" sensitive-data>{{ state.serialNumber }}</td>
+                    </tr>
+                </table>
+                <p *ngIf="state.online && !state.inApp">Next step: open the StarMiner app in the same Wi-Fi and add this miner.</p>
+                <p *ngIf="state.online && state.inApp">The StarMiner app can reach this miner, also when you are away from home.</p>
+                <ng-container *ngTemplateOutlet="pools"></ng-container>
+
+                <div *ngIf="question !== 'release'" class="flex flex-wrap gap-2 mt-4">
+                    <button *ngIf="!state.online && (!state.on || state.retry)" pButton type="button" [label]="state.on ? 'Try now' : 'Connect'" (click)="press('connect')"></button>
+                    <button *ngIf="state.on" pButton type="button" class="p-button-secondary p-button-outlined" label="Disconnect" (click)="press('disconnect')"></button>
+                    <button pButton type="button" class="p-button-secondary p-button-outlined" label="Make a new key" (click)="question = 'new-key'"></button>
+                    <button pButton type="button" class="p-button-secondary p-button-outlined" label="Give up this miner (before you sell it)" (click)="question = 'release'"></button>
+                </div>
+                <div *ngIf="question === 'release'" class="mt-4">
+                    <p>The cloud forgets this miner, and the next owner can verify it. The app cannot reach it any more.</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button pButton type="button" class="p-button-danger" label="Yes, give it up" (click)="press('release')"></button>
+                        <button pButton type="button" class="p-button-secondary p-button-outlined" label="Keep it" (click)="question = undefined"></button>
+                    </div>
+                </div>
+            </ng-container>
+        </ng-container>
+
+        <!-- Before the miner is verified, and next to the other buttons later -->
+        <ng-template #pools>
+            <div class="flex align-items-center gap-2 mt-4 mb-2">
+                <p-checkbox name="pools" inputId="pools" [ngModel]="state.poolsAllowed" (ngModelChange)="allowPools($event)" [binary]="true"></p-checkbox>
+                <label for="pools">The app may also change my pools and wallet address</label>
+            </div>
+            <p class="text-500 mt-0 mb-4">
+                Without this, you change them at home. The app signs its order, but not the address in it,
+                so with this you also trust the cloud to pass the address on unchanged.
+            </p>
+        </ng-template>
+    </ng-container>
+</div>
+
+<!-- Who can do what, for everybody who thinks twice before switching on something with "cloud" in its name -->
+<div *ngIf="state && (screen === 'verify' || screen === 'account')" class="card cloud">
+    <h2 class="mb-2">Open to inspection</h2>
+    <p>The source of this firmware is public. You can read what it does, change it, and install your own build.</p>
+    <ol class="way">
+        <li><i class="pi pi-mobile"></i><strong>Your app</strong><span>signs every order</span></li>
+        <li><i class="pi pi-cloud"></i><strong>The cloud</strong><span>delivers it, and has no key</span></li>
+        <li><i class="pi pi-shield"></i><strong>Your miner</strong><span>checks the signature</span></li>
+    </ol>
+    <dl>
+        <dt>Your hash power</dt>
+        <dd>It goes straight to the pool in your settings. There is no fee, and nobody can change the pool through the cloud unless you allow it on this page.</dd>
+        <dt>Your data</dt>
+        <dd>The cloud gets the status of the miner, your GitHub name and your e-mail address, and no passwords. The source has the full list.</dd>
+        <dt>Your control</dt>
+        <dd>The cloud is off until you switch it on. You can disconnect at any time, and mining goes on. New firmware and another Wi-Fi network work only at home.</dd>
+    </dl>
+    <a href="https://github.com/ustarminer/StarMiner" target="_blank" rel="noopener">Read the source</a>
+</div>

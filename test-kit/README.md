@@ -1,12 +1,13 @@
 # Test kit
 
-This folder checks that firmware built from the branch `601a-local` behaves as the [readme](../readme.md) describes. It has a software half, which needs no device, and a device half for a 601a board in your own network. The device tests are used in both halves: they also run on the whole firmware in the emulator.
+This folder checks that firmware built from the branch `601a-cloud` behaves as the [readme](../readme.md) describes. It has a software half, which needs no device, and a device half for a 601a board in your own network. The device tests are used in both halves: they also run on the whole firmware in the emulator.
 
 | Folder | What it checks | What it needs | Time |
 |---|---|---|---|
-| `host/` | the request rules in `main/request_guard.h`, 215 cases | GCC or Clang | seconds |
+| `host/run.sh` | the request rules in `main/request_guard.h`, 215 cases | GCC or Clang | seconds |
+| `host/cloud.sh` | the parts of `main/cloud/` that work without the chip | GCC and ESP-IDF v5.5.2 | 1 minute |
 | `emulator/run.sh` | the unit tests of `test-ci/` (Stratum and ASIC components) in the ESP32-S3 emulator | ESP-IDF v5.5.2 with QEMU | about 2 minutes |
-| `emulator/firmware.sh` | the whole firmware in the ESP32-S3 emulator, with 185 checks of the device tests | the same, and the web interface | about 20 minutes |
+| `emulator/firmware.sh` | the whole firmware in the ESP32-S3 emulator, with 185 checks of the device tests and 217 checks of the cloud | the same, openssl and the web interface | about 30 minutes |
 | `device/` | the running firmware, through its two network services | Python 3.8 or newer, a 601a that is mining | from 2 minutes to about an hour |
 
 ## Software tests
@@ -16,6 +17,13 @@ test-kit/host/run.sh
 ```
 
 This compiles the cases with the address and undefined-behaviour checks of the compiler and runs them. The last line is `checks: 215, failures: 0`.
+
+```sh
+. "$IDF_PATH/export.sh"
+test-kit/host/cloud.sh
+```
+
+This compiles the parts of `main/cloud/` that only work with texts and numbers, with the same checks of the compiler, and asks them what they do: with every message and every command, right and wrong ones, and with two million events in random order. After that it feeds them broken messages. A number after the name of the script sets how many; the default is 150,000. The last line starts with `all good`.
 
 ```sh
 python "$IDF_PATH/tools/idf_tools.py" install qemu-xtensa
@@ -38,9 +46,13 @@ The emulator has the processor, the memory, the flash and a network card of an E
 
 The firmware does not know that it runs in an emulator. No line of it is changed, and there is no switch in it: the test build adds one component, `emulator/firmware/start/`, which starts the parts of the firmware that work without the board. The top of `emulator_start.c` explains how.
 
+#### The cloud in the emulator
+
+After the device tests, the same firmware meets a cloud. It is a small server on your own computer, `emulator/cloud/server.py`, with a certificate that `emulator/cloud/certificates.sh` makes for this test. `emulator/cloud/test_cloud.py` lets it play the friendly cloud first: the miner is verified, reports, and does what the app says. Then it plays everybody who should not get in. The table is in `build/emulator/results-cloud.txt`.
+
 `test-kit/emulator/firmware.sh --stay` only starts the firmware. Its web interface is then at `http://127.0.0.1:8080` on your computer until you press Ctrl+C, which is handy for work on AxeOS.
 
-The workflow file `.github/workflows/software-tests.yml` runs all three programs on GitHub.
+The workflow file `.github/workflows/software-tests.yml` runs all four programs on GitHub.
 
 ## Device tests
 

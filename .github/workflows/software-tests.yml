@@ -7,9 +7,9 @@
 name: Software Tests
 on:
   push:
-    branches: [601a-local]
+    branches: [601a-cloud]
   pull_request:
-    branches: [601a-local]
+    branches: [601a-cloud]
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -84,6 +84,21 @@ jobs:
           path: |
             build/emulator/results*.txt
             build/emulator/serial.log
+
+  # the part of main/cloud/ that works without the chip
+  cloud-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - name: Run the cases for main/cloud/
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.5.2
+          target: esp32s3
+          command: test-kit/host/cloud.sh
+          path: '.'
 
   request-rules:
     runs-on: ubuntu-latest

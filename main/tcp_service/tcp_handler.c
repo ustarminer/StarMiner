@@ -554,7 +554,12 @@ tcpHandlerResult_t tcpHandlerDoParsedHttpRequest(tcp_handler_request_t *req)
             if (local_duid) free(local_duid);
             if (path && cJSON_IsString(path)) {
                 uint32_t parsed_tick = th_now_tick();
-                if (tick && !th_json_u32(tick, &parsed_tick)) {
+                /* When the app adds a miner, it puts its own time here: the milliseconds since 1970.
+                 * That is too long for our clock, but it only comes back in the answer, so it is no
+                 * reason to send the app away. */
+                bool time_of_the_app = strcmp(path->valuestring, "/api/v1/bind") == 0 &&
+                                       cJSON_IsNumber(tick) && tick->valuedouble > UINT32_MAX;
+                if (tick && !time_of_the_app && !th_json_u32(tick, &parsed_tick)) {
                     cJSON *obj = tcp_createJsonHead(req->path, req->tick ? req->tick : th_now_tick());
                     if (obj) {
                         cJSON_AddItemToObject(obj, "code", cJSON_CreateNumber(ERR_INVALID_PARAM));

@@ -769,7 +769,8 @@ tcpHandlerResult_t doInfoFunc(const uint8_t type, const uint32_t tick_id, const 
     }
 
     // flags
-    bool bind_user = nvs_config_get_bool(NVS_CONFIG_HTTP_SERVER_BIND_USER);
+    // The miner is in an app when both flags are set, see the table in cloud/cloud_miner.c.
+    bool bind_user = nvs_config_get_bool(NVS_CONFIG_HTTP_SERVER_BIND_USER) && nvs_config_get_bool(NVS_CONFIG_HTTP_SERVER_REGISTER);
     cJSON_AddBoolToObject(obj, "bind_user", bind_user);
     cJSON_AddBoolToObject(obj, "pair_required", !bind_user);
     cJSON_AddBoolToObject(obj, "reset_flag", !bind_user); // legacy alias for pair_required
@@ -809,7 +810,7 @@ tcpHandlerResult_t doBindFunc(const uint8_t type, const uint32_t tick_id, const 
             // Registration is scoped to the configured backend URL. A new bind flow
             // may point at a different server, so force register/login to run again.
             nvs_config_set_bool(NVS_CONFIG_HTTP_SERVER_REGISTER, false);
-            nvs_config_set_bool(NVS_CONFIG_HTTP_SERVER_BIND_USER, true);
+            // Nobody knows yet how this ends. "Bound" is set when the cloud says that the app has the miner.
             http_client_update_base_url(server_url->valuestring);
             if (server_tz && cJSON_IsString(server_tz) && server_tz->valuestring){
                 nvs_config_set_string(NVS_CONFIG_COMMON_TIMEZONE, server_tz->valuestring);

@@ -1,6 +1,6 @@
-# Building the Ustarminer 601a firmware, local edition
+# Building the Ustarminer 601a firmware, cloud edition
 
-This guide builds the firmware from a tag of the `601a-local` branch and explains the output files and the ways to install them. The commands in the section "Build steps" were run for `V1.0.1-rc.17-local.3` on 2026-12-24 and for the other tags on 2026-12-21, in the Docker image of the section "Building in Docker".
+This guide builds the firmware from the tag `V1.0.1-rc.17-cloud.1` of the `601a-cloud` branch and explains the output files and the ways to install them. The commands in the section "Build steps" were run for this tag on 2026-12-24, in the Docker image of the section "Building in Docker".
 
 ## Contents
 
@@ -30,12 +30,12 @@ This guide builds the firmware from a tag of the `601a-local` branch and explain
 ### Step 1: get the source at a tag
 
 ```sh
-git clone -b 601a-local https://github.com/ustarminer/StarMiner.git
+git clone -b 601a-cloud https://github.com/ustarminer/StarMiner.git
 cd StarMiner
-git checkout V1.0.1-rc.17-local.3
+git checkout V1.0.1-rc.17-cloud.1
 ```
 
-The other tags are `V1.0.1-rc.17-local.2`, `V1.0.1-rc.17-local.1` and `V1.0.1-rc.10-local.1`; the readme describes them. These three hold the source only. This guide, the readme of the local edition, the test kit and the workflow files are in `V1.0.1-rc.17-local.3`.
+This tag holds the source, this guide, the readme, the test kit and the workflow files. The tags with `-local` in their name belong to the local edition; their build guide is on the branch [`601a-local`](https://github.com/ustarminer/StarMiner/tree/601a-local).
 
 ### Step 2: load ESP-IDF v5.5.2
 
@@ -54,6 +54,8 @@ mkdir -p components/lvgl__lvgl && unzip -q /tmp/lvgl-9.3.0.zip -d components/lvg
 ```
 
 The firmware needs LVGL 9.3.0 exactly. A component in the `components/` folder of the project takes priority over a downloaded one, so this step fixes the version. Without this step, a test build on 2026-12-21 also fetched LVGL 9.6.1 and stopped in `main/screen.c` with the error `implicit declaration of function 'lv_text_get_width'`.
+
+The name of the cloud server is a setting of the build, `CONFIG_STARMINER_CLOUD_HOST` in `main/Kconfig.projbuild`. The default is `cloud.ustarminer.com`. [Your own server](./main/cloud/README.md#your-own-server) shows how to change it, and how to build a firmware without a cloud.
 
 ### Step 4: build
 
@@ -88,14 +90,14 @@ cp -r firmware /out/
 
 ## Output files
 
-The files are written under `firmware/release/nofactory/`. The sizes are those of the test build of `V1.0.1-rc.17-local.3`.
+The files are written under `firmware/release/nofactory/`. The sizes are those of the test build of `V1.0.1-rc.17-cloud.1`.
 
 | File | Size in bytes | Content |
 |---|---:|---|
 | `601a.nofactory.release.<tag>.bin` | 15,802,368 | complete image for address `0x0`: boot loader, partition table, settings partition, application, web interface |
-| `ota/esp-miner.bin` | 2,177,216 | application, for the update page of AxeOS |
+| `ota/esp-miner.bin` | 2,225,184 | application, for the update page of AxeOS |
 | `ota/www.bin` | 3,145,728 | web interface, for the update page of AxeOS |
-| `lt_upgrade_packages/LT_001_601a_v5.5.2_<tag>_<date>-000000_ota.tar.gz` | 5,322,984 | upgrade bundle for the upgrade manager in `main/upgrade/` |
+| `lt_upgrade_packages/LT_001_601a_v5.5.2_<tag>_<date>-000000_ota.tar.gz` | 5,370,952 | upgrade bundle for the upgrade manager in `main/upgrade/` |
 
 The folder `lt_upgrade_packages/` also holds the parts of the bundle with the endings `.bin`, `.www` and `.param`. The bundle keeps the file ending `.tar.gz`, but it is not a gzip archive: it is the format of `main/upgrade/upgrade_bundle.h`, a header with the sizes and MD5 checksums of the two images, followed by the web interface image and the application image.
 
@@ -183,11 +185,11 @@ The miner restarts after each file. Send the second one when its web page is bac
 esptool.py --chip esp32s3 -p <port> -b 921600 write_flash 0x0 601a.nofactory.release.<tag>.bin
 ```
 
-The complete image replaces the boot loader, the partition table, the settings partition, the application and the web interface. The device then starts with the default settings from `config-601a.cvs`. Its earlier settings and the factory data in the settings partition are no longer in the flash, so save the flash contents first, as described above. Set the Wi-Fi, the pool and the pool account again after the first start. `flashing.md` describes flashing over USB in more detail, including the batch flashing tool `tools/flash_esp32s3_firmware.py` of the `V1.0.1-rc.17` tags.
+The complete image replaces the boot loader, the partition table, the settings partition, the application and the web interface. The device then starts with the default settings from `config-601a.cvs`. Its earlier settings and the factory data in the settings partition are no longer in the flash, so save the flash contents first, as described above. Set the Wi-Fi, the pool and the pool account again after the first start. `flashing.md` describes flashing over USB in more detail, including the batch flashing tool `tools/flash_esp32s3_firmware.py`.
 
 ### After the installation
 
-The local edition does not log in to a cloud service. For this reason, the service line of the display shows `unreg` or `offline`. The start-up sequence in `main/main.c` is the same as in the firmware version: it starts the Bluetooth setup service, AxeOS and the local TCP service. The checks that were run on the test builds are listed in the readme.
+The cloud is off after the installation, and the service line of the display shows `unreg` or `offline`. The page **Cloud** of the web interface switches it on. The Bluetooth setup service, AxeOS and the local TCP service start in the same way with and without it. The checks that were run on the test build are listed in the readme.
 
 The safety note of the [hardware repository](https://github.com/ustarminer/StarMiner-hardware#safety-note) about 5 V and 12 V boards and power supplies applies to every installation. Its sentence about `config-601a.cvs` means the file in that repository, which holds the 12 V limits of the power stage. The file of the same name on this branch holds no such limits: in a build of the target `601a`, the firmware detects the board revision and selects the limits for 5 V or 12 V by itself.
 

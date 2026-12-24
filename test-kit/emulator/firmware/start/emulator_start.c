@@ -14,7 +14,7 @@
  * The emulator (QEMU) has the processor, the memory, the flash and a network card of an ESP32-S3.
  * It has no mining chip, no sensors, no fan, no display and no radio. So the start in this file
  * leaves those out, and brings up the rest in the same order as main.c: the settings, the web
- * server and the service on the local network. All of that is the code of the release build, and so
+ * server, the cloud and the service on the local network. All of that is the code of the release build, and so
  * are the web interface and the commands behind it.
  *
  * The firmware itself knows nothing about this. There is no "am I in an emulator?" in it, and no
@@ -52,6 +52,8 @@
 #include "tcp_service/tcp_service.h"
 #include "work_queue.h"
 
+void start_reset_button(void); // in reset_button.c
+
 /* Before app_main, ESP-IDF calibrates the converter that measures voltages. The emulator does not
  * have one, and the real function would wait for it for ever. */
 uint32_t __wrap_adc_hal_self_calibration(int unit, int attenuation, bool ground)
@@ -64,7 +66,7 @@ static const char *TAG = "emulator";
 static GlobalState GLOBAL_STATE;
 
 /* The tasks whose stacks are watched, see the end of the file. */
-static const char *const watched[] = {"httpd", "tcp_listen"};
+static const char *const watched[] = {"httpd", "tcp_listen", "cloud"};
 
 static void *psram_malloc(size_t size)
 {
@@ -148,6 +150,7 @@ void __wrap_app_main(void)
     http_client_init_with_url("http://127.0.0.1", &GLOBAL_STATE);
     tcp_handler_set_global_state(&GLOBAL_STATE);
     tcp_service_init();
+    start_reset_button();
     xTaskCreateWithCaps(statistics_task, "statistics", 8192, &GLOBAL_STATE, 3, NULL, MALLOC_CAP_SPIRAM);
     ESP_LOGI(TAG, "ready");
 
