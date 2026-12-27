@@ -116,9 +116,45 @@ of the branch, and with these changes in the firmware:
 
 ## Files changed relative to upstream `cebfd1ae`
 
-145 added, 119 modified, 10 deleted.
+181 added, 119 modified, 10 deleted.
 
 ```
+A	.github/README.md
+A	.github/SECURITY.md
+A	.github/readme/branches-dark.svg
+A	.github/readme/branches-light.svg
+A	.github/readme/branches-phone.svg
+A	.github/readme/doors/3d-dark.svg
+A	.github/readme/doors/3d-light.svg
+A	.github/readme/doors/3d-phone.svg
+A	.github/readme/doors/board-dark.svg
+A	.github/readme/doors/board-light.svg
+A	.github/readme/doors/board-phone.svg
+A	.github/readme/doors/film-dark.svg
+A	.github/readme/doors/film-light.svg
+A	.github/readme/doors/film-phone.svg
+A	.github/readme/doors/get-dark.svg
+A	.github/readme/doors/get-light.svg
+A	.github/readme/doors/get-phone.svg
+A	.github/readme/doors/play-dark.svg
+A	.github/readme/doors/play-light.svg
+A	.github/readme/doors/play-phone.svg
+A	.github/readme/doors/repair-dark.svg
+A	.github/readme/doors/repair-light.svg
+A	.github/readme/doors/repair-phone.svg
+A	.github/readme/editions-dark.svg
+A	.github/readme/editions-light.svg
+A	.github/readme/editions-phone.svg
+A	.github/readme/hero-dark.webp
+A	.github/readme/hero-light.webp
+A	.github/readme/hero-phone-dark.webp
+A	.github/readme/hero-phone-light.webp
+A	.github/readme/tests-dark.svg
+A	.github/readme/tests-light.svg
+A	.github/readme/tests-phone.svg
+A	.github/readme/who-dark.svg
+A	.github/readme/who-light.svg
+A	.github/readme/who-phone.svg
 M	.github/workflows/build.yml
 D	.github/workflows/docker.yml
 D	.github/workflows/release-beta.yml
