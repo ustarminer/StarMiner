@@ -3,21 +3,21 @@
 ![GitHub contributors](https://img.shields.io/github/contributors/ustarminer/StarMiner)
 
 <p align="center">
-  <img src="image/logo1.png" alt="StarMiner brand trademark" width="420">
+  <img src="image/ustarminer.png" alt="Ustarminer, formerly StarMiner" width="420">
 </p>
 
-<h1 align="center">StarMiner ESP-Miner</h1>
+<h1 align="center">Ustarminer ESP-Miner</h1>
 
-StarMiner ESP-Miner is a firmware fork for StarMiner, a DC 12V Bitaxe-derived open hardware miner design. It is based on the open source ESP-Miner firmware for the [Bitaxe](https://github.com/bitaxeorg) and keeps the AxeOS web interface and ESP-IDF build flow.
+Ustarminer is the new name of StarMiner. The official repositories are those under [github.com/ustarminer](https://github.com/ustarminer). Ustarminer ESP-Miner is a firmware fork for Ustarminer, a DC 12V Bitaxe-derived open hardware miner design. It is based on the open source ESP-Miner firmware for the [Bitaxe](https://github.com/bitaxeorg) and keeps the AxeOS web interface and ESP-IDF build flow.
 
-For stock Bitaxe hardware, use the upstream [ESP-Miner releases](https://github.com/bitaxeorg/ESP-Miner/releases/latest) and upstream [factory image flashing instructions](https://github.com/bitaxeorg/ESP-Miner/blob/master/flashing.md). For StarMiner DC 12V boards, build and flash images from this fork with the matching `config-601a.cvs` file.
+For stock Bitaxe hardware, use the upstream [ESP-Miner releases](https://github.com/bitaxeorg/ESP-Miner/releases/latest) and upstream [factory image flashing instructions](https://github.com/bitaxeorg/ESP-Miner/blob/master/flashing.md). For Ustarminer boards, build one of the two editions under [Firmware source](#firmware-source), and install it as the `BUILD.md` of its branch describes.
 
-## StarMiner DC 12V hardware notes
+## Ustarminer DC 12V hardware notes
 
-- Target hardware: StarMiner DC 12V boards derived from the open Bitaxe hardware design.
-- Firmware base: upstream ESP-Miner with AxeOS, adapted for the StarMiner hardware configuration.
-- Power input: use the DC 12V supply required by the StarMiner board design. Do not assume stock Bitaxe power requirements apply.
-- Flashing: use firmware images and configuration files built from this fork for StarMiner boards. Upstream Bitaxe factory images may not match the DC 12V hardware variant.
+- Target hardware: Ustarminer DC 12V boards derived from the open Bitaxe hardware design.
+- Firmware base: upstream ESP-Miner with AxeOS, adapted for the Ustarminer hardware configuration.
+- Power input: use the DC 12V supply required by the Ustarminer board design. Do not assume stock Bitaxe power requirements apply.
+- Flashing: use firmware images and configuration files built from this fork for Ustarminer boards. Upstream Bitaxe factory images may not match the DC 12V hardware variant.
 - Tuning: verify cooling, ASIC voltage, ASIC frequency, and power delivery before increasing clocks or enabling overclock-style settings.
 
 ## Hardware design files
@@ -26,19 +26,28 @@ The hardware design files are in a separate repository, [ustarminer/StarMiner-ha
 
 The design files published in June 2026 under [`sch/`](./sch/) are kept unchanged. They belong to the 601a V1.1 board; see [`sch/README_HARDWARE.md`](./sch/README_HARDWARE.md).
 
-## Firmware source, local edition
+## Firmware source
 
-The source code of the 601a firmware in its local edition is on the branch [`601a-local`](https://github.com/ustarminer/StarMiner/tree/601a-local), with the tags `V1.0.1-rc.17-local.2`, `V1.0.1-rc.17-local.1` and `V1.0.1-rc.10-local.1`. The local edition runs without the StarMiner cloud service. The readme of that branch describes the Bluetooth setup service, the local TCP service on port 10800, hardware revision detection, the handling of 5 V and 12 V boards, voltage tuning and the build steps.
+The source code of the 601a firmware is on two branches, both under the GPL-3.0:
+
+| Branch | Edition | Newest tag |
+|---|---|---|
+| [`601a-local`](https://github.com/ustarminer/StarMiner/tree/601a-local) | The local edition. You set the miner up and control it in your own network: over Bluetooth, over the local TCP service on port 10800 and in the AxeOS web interface. | `V1.0.1-rc.17-local.3` |
+| [`601a-cloud`](https://github.com/ustarminer/StarMiner/tree/601a-cloud) | The cloud edition: the local edition with a connection to the cloud service. The connection is off until you switch it on. Then the phone app shows and controls your miner when you are away from home, too. The service is made for genuine Ustarminer miners, also those that were sold as StarMiner; the [terms of use](https://github.com/ustarminer/StarMiner/blob/601a-cloud/main/cloud/TERMS.md) say what you confirm and what is at your own risk. | `V1.0.1-rc.17-cloud.1` |
+
+The readme of each branch describes the firmware, how to build and install it, and how to repeat the tests. The open-source site [ustarminer.github.io](https://ustarminer.github.io) shows the boards and the firmware, and the section Testing in the readme of each branch says what was tested.
+
+The chapters from [Bitaxetool](#bitaxetool) to [Development](#development) describe the firmware of this branch and its release `v1.1.5` of June 2026. The Bluetooth setup service and the local TCP service, which the phone app uses, are in the two editions. Write `config-601a.cvs` with `bitaxetool` only to a miner that runs the firmware of this branch: the file sets `selftest` to `1`, and in the two editions that starts the production test, which waits for a test tool on USB. The build command in their `BUILD.md` sets it to `0`.
 
 ## Device photos
 
 <p align="center">
-  <img src="image/1782460414834..jpg" alt="StarMiner DC 12V device photo" width="45%">
-  <img src="image/1782460414912..jpg" alt="StarMiner DC 12V device photo" width="45%">
+  <img src="image/1782460414834..jpg" alt="DC 12V device, with the earlier name on its stand" width="45%">
+  <img src="image/1782460414912..jpg" alt="DC 12V device, with the earlier name on its stand" width="45%">
 </p>
 
 # Bitaxetool
-We also have a command line python tool for flashing Bitaxe/StarMiner devices and updating the config called Bitaxetool 
+We also have a command line python tool for flashing Bitaxe/Ustarminer devices and updating the config called Bitaxetool 
 
 **Bitaxetool Requires Python3.4 or later and pip**
 
@@ -47,7 +56,7 @@ Install bitaxetool from pip. pip is included with Python 3.4 but if you need to 
 ```
 pip install --upgrade bitaxetool
 ```
-The bitaxetool includes the necessary libraries for flashing binaries to Bitaxe-derived hardware, including StarMiner.
+The bitaxetool includes the necessary libraries for flashing binaries to Bitaxe-derived hardware, including Ustarminer.
 
 **Notes**
  - The bitaxetool does not work properly with esptool v5.x.x, esptool v4.9.0 or earlier is required.
@@ -57,12 +66,12 @@ The bitaxetool includes the necessary libraries for flashing binaries to Bitaxe-
 pip install bitaxetool==0.6.1
 ```
 
-- Flash a "factory" image to reset to factory settings. Make sure to choose an image built for your exact hardware version or StarMiner board variant:
+- Flash a "factory" image to reset to factory settings. Make sure to choose an image built for your exact hardware version or Ustarminer board variant:
 
 ```
 bitaxetool --firmware ./esp-miner-factory-601a-vX.Y.Z.bin
 ```
-- Flash just the NVS config to a StarMiner/Bitaxe board:
+- Flash just the NVS config to a Ustarminer/Bitaxe board:
 
 ```
 bitaxetool --config ./config-601a.cvs
@@ -235,7 +244,7 @@ In the event that the admin web front end is inaccessible, for example because o
 
 ### Unlock Settings
 
-In order to unlock the Input fields for ASIC Frequency and ASIC Core Voltage you need to append `?oc` to the end of the settings tab URL in your browser. Be aware that without additional cooling overclocking can overheat and/or damage your StarMiner/Bitaxe board.
+In order to unlock the Input fields for ASIC Frequency and ASIC Core Voltage you need to append `?oc` to the end of the settings tab URL in your browser. Be aware that without additional cooling overclocking can overheat and/or damage your Ustarminer/Bitaxe board.
 
 ## Development using esp-miner/devcontainer
 
@@ -302,13 +311,13 @@ Note: if using VSCode, you may have to configure the settings.json file to match
 
 ### Flashing
 
-With the StarMiner/Bitaxe connected to your computer via USB, run:
+With the Ustarminer/Bitaxe connected to your computer via USB, run:
 
 ```
 bitaxetool --config ./config-601a.cvs --firmware ./esp-miner-merged.bin
 ```
 
-where 601a is the config file for your hardware version. For StarMiner DC 12V boards, use the config file that matches the StarMiner hardware variant from this fork. You can see the list of available config files in the root of the repository.
+where 601a is the config file for your hardware version. For Ustarminer DC 12V boards, use the config file that matches the Ustarminer hardware variant from this fork. You can see the list of available config files in the root of the repository.
 
 A custom board version is also possible with `config-custom.cvs`. A custom board needs to be based on an existing `devicemodel` and `asicmodel`.
 
@@ -335,13 +344,13 @@ the Stratum Host and Stratum Port.
 
 | Email | Telegram | WhatsApp | Home Page |
 | :---: | :---: | :---: | :---: |
-| support@ustarminer.com | <img src="image/telegram.png" alt="Telegram contact QR code" width="120"> | <img src="image/whatsapp.png" alt="WhatsApp contact QR code" width="120"> | [www.ustarminer.com](https://www.ustarminer.com/) |
+| support@ustarminer.com | <img src="image/telegram.png" alt="Telegram contact QR code" width="120"> | <img src="image/whatsapp.png" alt="WhatsApp contact QR code" width="120"> | [www.ustarminer.com](https://getbitcoinminer.pages.dev/go/shop?at=readme) |
 
-For StarMiner DC 12V hardware questions, firmware issues, or compatibility reports, please contact support with your board variant, firmware version, power supply details, and relevant logs.
+For Ustarminer DC 12V hardware questions, firmware issues, or compatibility reports, please contact support with your board variant, firmware version, power supply details, and relevant logs.
 
 ## Brand and trademark notice
 
-StarMiner is used in this repository as the project and product mark for this DC 12V Bitaxe-derived hardware and firmware fork. The StarMiner name, device photos, and related project branding should not be used in a way that suggests official endorsement, certification, or release ownership without permission from the project maintainers.
+Ustarminer, and the earlier name StarMiner, are used in this repository as the project and product marks for this DC 12V Bitaxe-derived hardware and firmware fork. The two names, device photos, and related project branding should not be used in a way that suggests official endorsement, certification, or release ownership without permission from the project maintainers.
 
 Bitaxe, ESP-Miner, AxeOS, and other third-party names remain the property of their respective owners. References to upstream projects are descriptive and are provided for attribution and compatibility context only.
 
