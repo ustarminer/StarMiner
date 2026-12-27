@@ -16,7 +16,7 @@ The whole source of this firmware is in this repository, and [`BUILD.md`](./BUIL
 |---|---|
 | **Your hash power** | The chip works for the pool in the settings. The source holds no fee and no hidden pool: [`main/tasks/stratum_task.c`](./main/tasks/stratum_task.c). The settings start with the default pools of ESP-Miner, so enter your own address before you start. Nobody can change the pool through the cloud unless you allow it on the page **Cloud** of the miner. |
 | **Your data** | [Network connections](#network-connections) lists every outside connection and what it is for. [What leaves the miner](./main/cloud/README.md#what-leaves-the-miner) lists every message to the cloud. A saved password shows as `*****`, to the cloud and also to your own programs. |
-| **Your control** | At home there is no account and no login. The cloud is off until you switch it on, and the switch is on the miner itself. Your app signs every order, and the miner checks the signature: [What the miner accepts](./main/cloud/README.md#what-the-miner-accepts). |
+| **Your control** | At home there is no account and no login. The cloud is off until you switch it on, and the switch is on the miner itself. Your app signs each command that changes how the miner works. The miner checks the signature, and every value against the range of the board: [What the miner accepts](./main/cloud/README.md#what-the-miner-accepts). |
 | **Your own server** | The name of the cloud server is a build setting, and the messages are described: [Your own server](./main/cloud/README.md#your-own-server). |
 | **Check it yourself** | [`BUILD.md`](./BUILD.md) shows how to build the firmware and install your own build. [Testing](#testing) shows how to repeat the tests. |
 
