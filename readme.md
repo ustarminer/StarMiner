@@ -61,6 +61,12 @@ The whole source of this firmware is in this repository, and [`BUILD.md`](./BUIL
 
 ## Versions
 
+<picture>
+  <source media="(max-width: 767px)" srcset=".github/readme/versions-phone.svg">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/versions-dark.svg">
+  <img src=".github/readme/versions-light.svg" alt="The tags as stations of one golden line. It leaves ESP-Miner by bitaxeorg at commit cebfd1ae of December 2025. The first station is V1.0.1-rc.10-local.1, made from V1.0.1-rc.10 of 14 September 2026, without its cloud session client. Then come V1.0.1-rc.17-local.3, the local edition on the branch 601a-local, V1.0.1-rc.17-cloud.1, the cloud edition on the branch 601a-cloud, and main, where work goes on.">
+</picture>
+
 | Tag | Made from firmware | Date of that source | Source commit | Test build |
 |---|---|---|---|---|
 | `V1.0.1-rc.17-cloud.1` | `V1.0.1-rc.17`, with the corrections and the cloud | 2026-11-27 | `3611084d` | 2026-12-24, target `601a` |

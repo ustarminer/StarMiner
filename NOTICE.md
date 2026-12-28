@@ -116,7 +116,7 @@ of the branch, and with these changes in the firmware:
 
 ## Files changed relative to upstream `cebfd1ae`
 
-181 added, 119 modified, 10 deleted.
+184 added, 119 modified, 10 deleted.
 
 ```
 A	.github/README.md
@@ -152,6 +152,9 @@ A	.github/readme/hero-phone-light.webp
 A	.github/readme/tests-dark.svg
 A	.github/readme/tests-light.svg
 A	.github/readme/tests-phone.svg
+A	.github/readme/versions-dark.svg
+A	.github/readme/versions-light.svg
+A	.github/readme/versions-phone.svg
 A	.github/readme/who-dark.svg
 A	.github/readme/who-light.svg
 A	.github/readme/who-phone.svg
