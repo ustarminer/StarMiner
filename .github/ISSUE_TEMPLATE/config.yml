@@ -1,1 +1,14 @@
 blank_issues_enabled: false
+contact_links:
+  - name: The miner does not start, or its display shows an error
+    url: https://satsmith.github.io/repair/
+    about: What the display says, and why. Step by step, with pictures.
+  - name: An order, a delivery or the phone app
+    url: https://github.com/ustarminer/StarMiner#help
+    about: Please write to the support of Ustarminer. The address is there.
+  - name: A security problem
+    url: https://github.com/ustarminer/StarMiner/blob/main/.github/SECURITY.md
+    about: Please tell us in private, and not in an issue.
+  - name: A Bitaxe, or ESP-Miner itself
+    url: https://github.com/bitaxeorg/ESP-Miner/issues
+    about: This firmware comes from there. bitaxeorg looks after it.

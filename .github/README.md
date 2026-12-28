@@ -168,7 +168,8 @@ Also open: [one round of SHA-256](https://github.com/satsmith/open-mining-chip-s
 ## Help
 
 - **A new miner?** [Set it up](https://ustarminer.github.io/setup/): Wi-Fi, pool, your address. **One that does not work?** [Start with its display](https://satsmith.github.io/repair/).
-- **A question?** Write to support@ustarminer.com. Say which firmware your miner runs, and which hardware ID it reports, for example `601a-2`.
+- **A question, or something does not work?** [Open an issue](https://github.com/ustarminer/StarMiner/issues/new/choose). Two short forms ask for what we need.
+- **An order, a delivery or the phone app?** Write to support@ustarminer.com.
 - **Something to improve?** Send a pull request to `main`. Say what you changed, why, and how you tried it.
 - **Good for every Bitaxe, too?** Then please offer it to [ESP-Miner](https://github.com/bitaxeorg/ESP-Miner) as well. That is where this firmware comes from.
 - **A security problem?** Please tell us in private: [how to report it](SECURITY.md).

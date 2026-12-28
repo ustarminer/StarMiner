@@ -1,0 +1,38 @@
+name: Something does not work
+description: The firmware, the build or the board files do not do what they should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please leave out passwords, keys and your payout address. Is it a security problem? Then please [tell us in private](https://github.com/ustarminer/StarMiner/blob/main/.github/SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it?
+      description: The steps, one after the other. A picture or some lines of the log help.
+    validations:
+      required: true
+  - type: dropdown
+    id: firmware
+    attributes:
+      label: Which firmware is it?
+      options:
+        - the one that came with the miner
+        - the local edition, built from this repository
+        - the cloud edition, built from this repository
+        - it is about the build or the board files
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Firmware version and hardware ID
+      description: "`http://<device-ip>/api/system/info` shows both, as `version` and `boardVersion`."
+      placeholder: V1.0.1-rc.17-cloud.1, 601a-2

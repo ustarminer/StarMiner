@@ -116,9 +116,13 @@ of the branch, and with these changes in the firmware:
 
 ## Files changed relative to upstream `cebfd1ae`
 
-184 added, 119 modified, 10 deleted.
+186 added, 120 modified, 11 deleted.
 
 ```
+D	.github/ISSUE_TEMPLATE/bug_report.md
+M	.github/ISSUE_TEMPLATE/config.yml
+A	.github/ISSUE_TEMPLATE/problem.yml
+A	.github/ISSUE_TEMPLATE/question.yml
 A	.github/README.md
 A	.github/SECURITY.md
 A	.github/readme/branches-dark.svg

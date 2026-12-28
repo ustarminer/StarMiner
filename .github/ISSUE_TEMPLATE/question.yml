@@ -1,0 +1,21 @@
+name: A question
+description: About the firmware, the board files, or how to build your own
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Perhaps the answer is there already: [set up a miner](https://ustarminer.github.io/setup/), [what the display says, and why](https://satsmith.github.io/repair/), [build the firmware](https://github.com/ustarminer/StarMiner/blob/main/BUILD.md).
+  - type: textarea
+    id: question
+    attributes:
+      label: What would you like to know?
+      description: If it is about a file, a link to the file or the line helps.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Firmware version and hardware ID, if you have a miner
+      description: "`http://<device-ip>/api/system/info` shows both, as `version` and `boardVersion`."
+      placeholder: V1.0.1-rc.17-cloud.1, 601a-2
