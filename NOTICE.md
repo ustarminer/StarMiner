@@ -16,8 +16,8 @@ It is not the official Bitaxe firmware.
 
 ## Changes on `main` after `V1.0.1-rc.17-cloud.1`
 
-- `package_with_config.sh`, `sdkconfig`, `main/CMakeLists.txt` and the new file `tools/sorted_files.py`: the same commit
-  gives the same files, byte for byte. `BUILD.md` shows how to compare them.
+- `package_with_config.sh`, `sdkconfig`, `CMakeLists.txt`, `main/CMakeLists.txt` and the new file `tools/sorted_files.py`:
+  the same commit gives the same files, byte for byte. `BUILD.md` shows how to compare them.
 - `main/power/asic_init.c`: when the cooling at the start holds the core voltage back, the voltage tuning waits. It does
   not report an error any more.
 
