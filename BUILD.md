@@ -8,6 +8,7 @@ This guide builds the firmware from the tag `V1.0.1-rc.17-cloud.1` of the `601a-
 - [Build steps](#build-steps)
 - [Building in Docker](#building-in-docker)
 - [Output files](#output-files)
+- [The same commit gives the same files](#the-same-commit-gives-the-same-files)
 - [Options of the build script](#options-of-the-build-script)
 - [What the build script does](#what-the-build-script-does)
 - [Flash layout](#flash-layout)
@@ -100,6 +101,22 @@ The files are written under `firmware/release/nofactory/`. The sizes are those o
 | `lt_upgrade_packages/LT_001_601a_v5.5.2_<tag>_<date>-000000_ota.tar.gz` | 5,370,952 | upgrade bundle for the upgrade manager in `main/upgrade/` |
 
 The folder `lt_upgrade_packages/` also holds the parts of the bundle with the endings `.bin`, `.www` and `.param`. The bundle keeps the file ending `.tar.gz`, but it is not a gzip archive: it is the format of `main/upgrade/upgrade_bundle.h`, a header with the sizes and MD5 checksums of the two images, followed by the web interface image and the application image.
+
+## The same commit gives the same files
+
+On `main`, two builds of the same commit give the same files, byte for byte. So everybody can check that a firmware file was made from the source code in this repository: build the same commit and compare the checksums.
+
+```sh
+cd firmware/release/nofactory && sha256sum *.bin ota/*.bin
+```
+
+Three things have to be the same:
+
+- **The commit.** Use a git clone with the tags and without changes in it. The version string comes from `git describe`, and the date in the firmware is the date of the commit.
+- **The tools.** Use the Docker image above.
+- **The way.** Use `package_with_config.sh`, not `idf.py build`, in a new clone or with `--fullclean`.
+
+The folder, the computer and the time of the build make no difference.
 
 ## Options of the build script
 

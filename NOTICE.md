@@ -6,13 +6,20 @@ It is not the official Bitaxe firmware.
 
 - Version: `V1.0.1-rc.17-cloud.1`, the cloud edition of Ustarminer firmware `V1.0.1-rc.17`
 - Based on upstream ESP-Miner commit `cebfd1ae` (2025-12-24, v2.13.0b1 + 10 commits)
-- Modified by the Ustarminer (formerly StarMiner) firmware team between 2026-01-07 and 2026-12-24
+- Modified by the Ustarminer (formerly StarMiner) firmware team between 2026-01-07 and 2026-12-30
 - Source commit of `V1.0.1-rc.17` in the development repository: `3611084d`
 - Local edition prepared on 2026-12-21
 - Test kit and workflow files prepared on 2026-12-22
 - `V1.0.1-rc.17-local.3` prepared on 2026-12-24
 - Cloud edition prepared on 2026-12-24
 - Branch `601a-cloud` of https://github.com/ustarminer/StarMiner
+
+## Changes on `main` after `V1.0.1-rc.17-cloud.1`
+
+- `package_with_config.sh`, `sdkconfig`, `main/CMakeLists.txt` and the new file `tools/sorted_files.py`: the same commit
+  gives the same files, byte for byte. `BUILD.md` shows how to compare them.
+- `main/power/asic_init.c`: when the cooling at the start holds the core voltage back, the voltage tuning waits. It does
+  not report an error any more.
 
 ## Cloud edition
 
@@ -435,5 +442,6 @@ A	test-kit/host/test_cloud_protocol.c
 A	test-kit/host/test_cloud_web.c
 A	test-kit/host/test_request_guard.c
 A	tools/flash_esp32s3_firmware.py
+A	tools/sorted_files.py
 M	tools/upload2device.py
 ```
