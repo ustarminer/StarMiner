@@ -336,7 +336,10 @@ esp_err_t asic_reconfigure_for_tuning(GlobalState *state, AsicTuningTarget *targ
         ESP_LOGI(TAG, "Tuning recovery: voltage=%u mV recovery_freq=%.2f MHz asic_temp_before=%.2f C",
                  target->voltage_mv, target->frequency, ordinary_voltage_change ? start_temperature : NAN);
         if (changing_frequency && !switched_off) err = asic_hold_reset_low_for_tuning();
-        if (err == ESP_OK && !voltage_tuning_write_voltage(state, target->voltage_mv)) err = ESP_FAIL;
+        if (err == ESP_OK && !voltage_tuning_write_voltage(state, target->voltage_mv)) {
+            // While the start-up cooling holds the power back, this is no failure of the tuning.
+            err = startup_cooling_blocks_power(state) ? ESP_ERR_INVALID_STATE : ESP_FAIL;
+        }
         if (err == ESP_OK) target->written_mv = target->voltage_mv;
         nvs_config_voltage_target_unlock();
         if (err != ESP_OK) goto done;

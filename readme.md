@@ -16,7 +16,7 @@ The whole source of this firmware is in this repository, and [`BUILD.md`](./BUIL
 |---|---|
 | **Your hash power** | The chip works for the pool in the settings. The source holds no fee and no hidden pool: [`main/tasks/stratum_task.c`](./main/tasks/stratum_task.c). The settings start with the default pools of ESP-Miner, so enter your own address before you start. Nobody can change the pool through the cloud unless you allow it on the page **Cloud** of the miner. |
 | **Your data** | [Network connections](#network-connections) lists every outside connection and what it is for. [What leaves the miner](./main/cloud/README.md#what-leaves-the-miner) lists every message to the cloud. A saved password shows as `*****`, to the cloud and also to your own programs. |
-| **Your control** | At home there is no account and no login. The cloud is off until you switch it on, and the switch is on the miner itself. Your app signs every order, and the miner checks the signature: [What the miner accepts](./main/cloud/README.md#what-the-miner-accepts). |
+| **Your control** | At home there is no account and no login. The cloud is off until you switch it on, and the switch is on the miner itself. Your app signs each command that changes how the miner works. The miner checks the signature, and every value against the range of the board: [What the miner accepts](./main/cloud/README.md#what-the-miner-accepts). |
 | **Your own server** | The name of the cloud server is a build setting, and the messages are described: [Your own server](./main/cloud/README.md#your-own-server). |
 | **Check it yourself** | [`BUILD.md`](./BUILD.md) shows how to build the firmware and install your own build. [Testing](#testing) shows how to repeat the tests. |
 
@@ -26,6 +26,7 @@ The whole source of this firmware is in this repository, and [`BUILD.md`](./BUIL
 - [At a glance](#at-a-glance)
 - [Versions](#versions)
 - [The cloud](#the-cloud)
+- [Changes in V1.0.1-rc.17-cloud.2](#changes-in-v101-rc17-cloud2)
 - [Changes in V1.0.1-rc.17-local.3](#changes-in-v101-rc17-local3)
 - [Corrections in V1.0.1-rc.17-local.2](#corrections-in-v101-rc17-local2)
 - [Repository layout](#repository-layout)
@@ -52,9 +53,9 @@ The whole source of this firmware is in this repository, and [`BUILD.md`](./BUIL
 |---|---|
 | Boards | Ustarminer 601 (5 V input) and 601a (12 V input): ESP32-S3 module, BM1370 ASIC, TPS546D24A power stage |
 | Upstream base | ESP-Miner commit `cebfd1ae` of 2025-12-24 (v2.13.0b1 + 10 commits) |
-| Changes relative to upstream | 145 new files, 119 changed files, 10 removed files; more than 60,000 lines added |
-| Period of the changes | 2026-01-07 to 2026-12-24 |
-| Ready to use | The binaries for your miner, built from this open source, are in the release [`V1.0.1-rc.17-cloud.1`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-cloud.1) |
+| Changes relative to upstream | 146 new files, 120 changed files, 10 removed files; more than 60,000 lines added |
+| Period of the changes | 2026-01-07 to 2026-12-31 |
+| Ready to use | The binaries for your miner, built from this open source, are in the release [`V1.0.1-rc.17-cloud.2`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-cloud.2) |
 | Tool chain | ESP-IDF v5.5.2, LVGL 9.3.0, Node.js 22 for the web interface |
 | Flash layout | 16 MB: settings, factory application, web interface, two OTA slots (`partitions.csv`) |
 | Interfaces | Bluetooth LE, TCP port 10800, AxeOS and REST API over HTTP, MQTT over TLS to the cloud when you switch it on, USB serial for the factory protocol |
@@ -64,20 +65,22 @@ The whole source of this firmware is in this repository, and [`BUILD.md`](./BUIL
 
 | Tag | Made from firmware | Date of that source | Source commit | Test build |
 |---|---|---|---|---|
+| `V1.0.1-rc.17-cloud.2` | `V1.0.1-rc.17`, with the corrections and the cloud | 2026-11-27 | `3611084d` | 2026-12-31, target `601a` |
 | `V1.0.1-rc.17-cloud.1` | `V1.0.1-rc.17`, with the corrections and the cloud | 2026-11-27 | `3611084d` | 2026-12-24, target `601a` |
 | `V1.0.1-rc.17-local.3` | `V1.0.1-rc.17`, with corrections and the update page | 2026-11-27 | `3611084d` | 2026-12-24, target `601a` |
 | `V1.0.1-rc.17-local.2` | `V1.0.1-rc.17`, with corrections | 2026-11-27 | `3611084d` | 2026-12-21, target `601a` |
 | `V1.0.1-rc.17-local.1` | `V1.0.1-rc.17` | 2026-11-27 | `3611084d` | 2026-12-21, target `601a` |
 | `V1.0.1-rc.10-local.1` | `V1.0.1-rc.10` | 2026-09-14 | `ee00d48f` | 2026-12-21, target `601a` |
 
-`V1.0.1-rc.17-cloud.1` is the newest commit of this branch. The branch grows from the branch `601a-local`, so the tags of the local edition are in its history. `V1.0.1-rc.10-local.1` is a child of the upstream commit `cebfd1ae`, `V1.0.1-rc.17-local.1` is a child of `V1.0.1-rc.10-local.1`, and `V1.0.1-rc.17-local.2` is a child of `V1.0.1-rc.17-local.1`. The two `-local.1` tags hold the source of the firmware versions `V1.0.1-rc.17` and `V1.0.1-rc.10` with the placeholder files in place of the cloud session code. `V1.0.1-rc.17-local.2` adds the [corrections](#corrections-in-v101-rc17-local2). `V1.0.1-rc.17-local.3` adds the [changes of the local edition](#changes-in-v101-rc17-local3), and it also holds the readme, the build guide, the test kit and the workflow files of the local edition. `V1.0.1-rc.17-cloud.1` adds [the cloud](#the-cloud). The build guide uses this last tag. Five commands show all changes:
+`V1.0.1-rc.17-cloud.2` is the newest version on this branch. The branch grows from the branch `601a-local`, so the tags of the local edition are in its history. `V1.0.1-rc.10-local.1` is a child of the upstream commit `cebfd1ae`, `V1.0.1-rc.17-local.1` is a child of `V1.0.1-rc.10-local.1`, and `V1.0.1-rc.17-local.2` is a child of `V1.0.1-rc.17-local.1`. The two `-local.1` tags hold the source of the firmware versions `V1.0.1-rc.17` and `V1.0.1-rc.10` with the placeholder files in place of the cloud session code. `V1.0.1-rc.17-local.2` adds the [corrections](#corrections-in-v101-rc17-local2). `V1.0.1-rc.17-local.3` adds the [changes of the local edition](#changes-in-v101-rc17-local3), and it also holds the readme, the build guide, the test kit and the workflow files of the local edition. `V1.0.1-rc.17-cloud.1` adds [the cloud](#the-cloud), and `V1.0.1-rc.17-cloud.2` adds the [changes since then](#changes-in-v101-rc17-cloud2). The build guide uses this last tag. Six commands show all changes:
 
 ```sh
-git diff cebfd1ae V1.0.1-rc.17-cloud.1                      # every change relative to ESP-Miner
+git diff cebfd1ae V1.0.1-rc.17-cloud.2                      # every change relative to ESP-Miner
 git diff V1.0.1-rc.10-local.1 V1.0.1-rc.17-local.1          # the development between the two versions
 git diff V1.0.1-rc.17-local.1 V1.0.1-rc.17-local.2          # the corrections
 git diff V1.0.1-rc.17-local.2 V1.0.1-rc.17-local.3 -- main components tools CMakeLists.txt  # the changes of the local edition
 git diff V1.0.1-rc.17-local.3 V1.0.1-rc.17-cloud.1 -- main  # the cloud, in the source of the firmware
+git diff V1.0.1-rc.17-cloud.1 V1.0.1-rc.17-cloud.2          # the changes in cloud.2
 ```
 
 The second command lists 131 files. The main additions between the two versions are voltage tuning, start-up cooling, the offline ageing service and the batch flashing tool. The third command lists 7 files, the fourth 36 and the fifth 41. The descriptions in this readme follow the newest tag.
@@ -94,6 +97,14 @@ The second command lists 131 files. The main additions between the two versions 
 | What goes out | What kind of miner it is, its status report and the answers to commands. Pools and Wi-Fi go without their passwords. |
 | What comes in | The commands of your app, such as on, off, schedule, frequency and voltage. The miner checks the signature of each one with a key that it shares with your app. Your app can change the pools, too, after you have allowed that on the page **Cloud**. With this you also trust the cloud to pass the address on unchanged, so look at the pools in the web interface after a change: that is what has arrived. New firmware and another Wi-Fi network are set at home. |
 | Switching it off | The button **Disconnect** on the same page, or a factory reset. **Give up this miner** makes the cloud forget it. |
+
+## Changes in V1.0.1-rc.17-cloud.2
+
+| Area | Folder or file | Change |
+|---|---|---|
+| Start of the web server | `main/http_server/websocket.c`, `main/http_server/websocket.h`, `main/http_server/http_server.c` | The log page is ready before the web server starts. So the miner also starts normally while a page of it is open in a browser. |
+| Voltage tuning | `main/power/asic_init.c` | When the cooling at the start holds the core voltage back, the voltage tuning waits. It does not report an error any more. |
+| Build | `package_with_config.sh`, `sdkconfig`, `CMakeLists.txt`, `main/CMakeLists.txt`, `tools/sorted_files.py` | The same commit gives the same files, byte for byte. [`BUILD.md`](./BUILD.md#the-same-commit-gives-the-same-files) shows how to compare them. |
 
 ## Changes in V1.0.1-rc.17-local.3
 
@@ -113,7 +124,7 @@ The second command lists 131 files. The main additions between the two versions 
 | Factory commands | `main/factory/factory_command_query.c` | The answers hold `*****` in place of the Wi-Fi password. |
 | Tools | `tools/flash_esp32s3_firmware.py`, `tools/upload2device.py` | Without `--ota`, the first one accepts a complete image and nothing else, and writes it to address 0. The second one waits for the restart after the web files. |
 | Statistics | `main/system.c` | The list of reasons for rejected shares has ten entries. |
-| Log | `main/ble/gatt_service.c`, `main/http_server/websocket.c`, `main/http_server/http_server.c` | The Bluetooth setup service logs the command and the size of a message, and no longer its bytes. A line that the log page has no room for is left out, without a message about it. The log page is ready before the web server starts. |
+| Log | `main/ble/gatt_service.c`, `main/http_server/websocket.c` | The Bluetooth setup service logs the command and the size of a message, and no longer its bytes. A line that the log page has no room for is left out, without a message about it. |
 
 A program that talks to the local TCP service sends a JSON body with every `POST` request. Without one, the reply holds an error code, and the miner carries nothing out.
 
@@ -174,34 +185,34 @@ tools/                     batch flashing tool and upstream helper scripts
 
 ## Changes relative to ESP-Miner
 
-The table counts the files of `V1.0.1-rc.17-cloud.1` against the upstream commit `cebfd1ae`. The line counts come from `git diff --numstat`.
+The table counts the files of `V1.0.1-rc.17-cloud.2` against the upstream commit `cebfd1ae`. The line counts come from `git diff --numstat`.
 
 | Area | Folder | New files | Lines in new files | Changed upstream files | Lines added / removed there |
 |---|---|---:|---:|---:|---:|
 | Cloud connection | `main/cloud/` | 15 | 3,513 | 0 | – |
 | Bluetooth setup service | `main/ble/` | 2 | 1,780 | 0 | – |
 | Local TCP service (port 10800) | `main/tcp_service/` | 5 | 2,558 | 0 | – |
-| Voltage tuning, start-up cooling, power control | `main/power/` | 8 | 2,560 | 10 | +1,360 / −127 |
+| Voltage tuning, start-up cooling, power control | `main/power/` | 8 | 2,560 | 10 | +1,363 / −127 |
 | Factory test and ageing services | `main/factory/` | 23 | 10,415 | 0 | – |
 | Self-test and factory protocol | `main/self_test/` | 4 | 749 | 2 | +857 / −254 |
 | USB serial link for the factory protocol | `main/usb_serial_jtag/` | 2 | 218 | 0 | – |
 | Firmware upgrade | `main/upgrade/` | 11 | 4,082 | 0 | – |
 | AxeOS web interface | `main/http_server/axe-os/` | 18 | 1,779 | 27 | +1,922 / −228 |
-| REST API server | `main/http_server/` | 0 | – | 5 | +3,260 / −146 |
+| REST API server | `main/http_server/` | 0 | – | 6 | +3,277 / −158 |
 | Device status report | `main/http_client/` | 3 | 796 | 0 | – |
 | Header for the state of the cloud | `main/mqtt/` | 1 | 77 | 0 | – |
 | Mining and system tasks | `main/tasks/` | 0 | – | 12 | +1,691 / −160 |
 | Fan and temperature control | `main/thermal/` | 0 | – | 4 | +353 / −20 |
 | BAP accessory port | `main/bap/` | 0 | – | 3 | +49 / −38 |
-| Start-up, settings, screen, network monitor, device identity | `main/` | 18 | 4,171 | 20 | +4,447 / −260 |
+| Start-up, settings, screen, network monitor, device identity | `main/` | 18 | 4,171 | 20 | +4,451 / −260 |
 | ASIC drivers | `components/asic/` | 0 | – | 15 | +461 / −53 |
 | Stratum client | `components/stratum/` | 0 | – | 6 | +286 / −56 |
 | Wi-Fi and time | `components/connect/` | 0 | – | 2 | +772 / −38 |
-| Batch flashing tool | `tools/` | 1 | 1,008 | 1 | +9 / −2 |
-| Workflow files | `.github/` | 1 | 110 | 1 | +51 / −43 |
+| Batch flashing tool, order of the web files | `tools/` | 2 | 1,036 | 1 | +9 / −2 |
+| Workflow files | `.github/` | 1 | 110 | 1 | +55 / −43 |
 | Test kit | `test-kit/` | 26 | 5,199 | 0 | – |
-| Top folder: build scripts, board settings, notices | top folder | 7 | 5,273 | 11 | +447 / −130 |
-| **Total** | | **145** | **44,288** | **119** | **+15,965 / −1,555** |
+| Top folder: build scripts, board settings, notices | top folder | 7 | 5,316 | 11 | +473 / −129 |
+| **Total** | | **146** | **44,359** | **120** | **+16,019 / −1,566** |
 
 Ten upstream files are not in this branch: seven CI workflow files in `.github/workflows/`, `doc/unit_testing.md`, and the GitHub update service of AxeOS with its test file.
 
@@ -375,14 +386,14 @@ The setting `http_server` keeps its default value `https://warranty.ustarminer.c
 
 ## Building and installing
 
-The binaries for your miner are ready to use, in the release [`V1.0.1-rc.17-cloud.1`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-cloud.1). They are built from the open source in this repository. [`BUILD.md`](./BUILD.md#installing-a-build) shows how to install them.
+The binaries for your miner are ready to use, in the release [`V1.0.1-rc.17-cloud.2`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-cloud.2). They are built from the open source in this repository. [`BUILD.md`](./BUILD.md#installing-a-build) shows how to install them.
 
 `BUILD.md` also gives the requirements, the commands, a Docker recipe and the output files for your own build. In short:
 
 ```sh
 git clone -b 601a-cloud https://github.com/ustarminer/StarMiner.git
 cd StarMiner
-git checkout V1.0.1-rc.17-cloud.1
+git checkout V1.0.1-rc.17-cloud.2
 # put LVGL 9.3.0 into components/lvgl__lvgl/ (see BUILD.md), then:
 ./package_with_config.sh --release --non-factory --lt-upgrade 601a
 ```
@@ -427,13 +438,13 @@ The workflow files `build.yml` and `software-tests.yml` in `.github/workflows/` 
 
 ## Checks on the published source
 
-- `V1.0.1-rc.17-cloud.1` was cloned and built on 2026-12-24 in a clean container (`espressif/idf:v5.5.2` with Node.js 22), with the commands in `BUILD.md`. The application image reports the version `V1.0.1-rc.17-cloud.1`, the project name `esp-miner` and ESP-IDF `v5.5.2`.
+- `V1.0.1-rc.17-cloud.2` was cloned and built on 2026-12-31 in a clean container (`espressif/idf:v5.5.2` with Node.js 22), with the commands in `BUILD.md`. The application image reports the version `V1.0.1-rc.17-cloud.2`, the project name `esp-miner` and ESP-IDF `v5.5.2`.
 - The build changes no tracked file. After a build, `git status` lists only the LVGL folder that the build guide adds.
 - Every source file that is built into the firmware was compared with `V1.0.1-rc.17-local.3`. The only differences are the ones that `NOTICE.md` lists.
 - The functions of `main/request_guard.h` were run in a host test with 215 cases, compiled with the address and undefined-behaviour checks of GCC.
 - The parts of `main/cloud/` that decide what goes out, what comes in and when to connect were compiled with the same checks. The host test looks at them more than 34 million times: at every message and every command, at two million events in random order, and at 150,000 broken messages.
 - To check the tests themselves, 72 protections in `main/cloud/` were broken on purpose, one at a time. The tests noticed every one.
-- The file paths in this readme were checked against the tree of `V1.0.1-rc.17-cloud.1` with a script.
+- The file paths in this readme were checked against the tree of `V1.0.1-rc.17-cloud.2` with a script.
 
 ## Licence
 

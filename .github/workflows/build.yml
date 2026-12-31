@@ -1,12 +1,16 @@
 name: Build Firmware
 on:
   push:
-    branches: [601a-cloud]
+    branches: [main, 601a-cloud]
   pull_request:
-    branches: [601a-cloud]
+    branches: [main, 601a-cloud]
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # the same setting of git as in package_with_config.sh: the number of the commit has seven characters in the version
+  GIT_CONFIG_COUNT: 1
+  GIT_CONFIG_KEY_0: core.abbrev
+  GIT_CONFIG_VALUE_0: 7
 
 permissions:
   contents: read

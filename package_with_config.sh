@@ -90,6 +90,16 @@ SCRIPT_PATH="${SCRIPT_DIR}/$(basename "${BASH_SOURCE[0]}")"
 
 cd "$SCRIPT_DIR"
 
+# Whoever builds this commit gets the same files, byte for byte. So the firmware carries the time of
+# the commit and not the time of the build: the compiler takes __DATE__ and __TIME__ from this variable.
+if [[ -z "${SOURCE_DATE_EPOCH:-}" ]]; then
+    if ! SOURCE_DATE_EPOCH="$(git -C "$SCRIPT_DIR" log -1 --format=%ct 2>/dev/null)"; then
+        SOURCE_DATE_EPOCH="$(date +%s)"
+        echo "WARNING: git does not know this folder. This build carries the present time, so nobody can repeat it."
+    fi
+fi
+export SOURCE_DATE_EPOCH
+
 while [[ $# -gt 0 ]]; do
     case "${1:-}" in
         --fullclean)
@@ -256,7 +266,9 @@ run_lt_upgrade_package() {
     local product_name="${PRODUCT_NAME:-001}"
     local sdk_version="${SDK_VERSION:-v5.5.2}"
     local app_version="${APP_VERSION:-$(git -C "$SCRIPT_DIR" describe --tags --always 2>/dev/null || echo V1.0.0-alpha.01)}"
-    local build_time="${BUILD_TIME:-$(date +%Y%m%d)-000000}"
+    local build_day
+    build_day="$(python3 -c 'import sys, time; print(time.strftime("%Y%m%d", time.gmtime(int(sys.argv[1]))))' "$SOURCE_DATE_EPOCH")"
+    local build_time="${BUILD_TIME:-${build_day}-000000}"
 
     local base_firmware_dir="${FIRMWARE_OUTPUT_DIR}"
     base_firmware_dir="${base_firmware_dir}/${build_profile}/${factory_dir_name}"
@@ -897,6 +909,10 @@ fi
 
 PROFILE_DIR_NAME="${BUILD_PROFILE:-default}"
 PACKAGE_OUTPUT_DIR="${FIRMWARE_BASE_DIR}/${PROFILE_DIR_NAME}/${FACTORY_NAME_SUFFIX}"
+
+# Between two tags, the version ends with the number of the commit. Every git shortens this number in its own way,
+# depending on how much of the repository it has. Here it always has seven characters.
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.abbrev GIT_CONFIG_VALUE_0=7
 
 if [[ "$MODE" == "batch" ]]; then
     GIT_TAG="$(git describe --tags --always)"

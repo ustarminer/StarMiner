@@ -7,9 +7,9 @@
 name: Software Tests
 on:
   push:
-    branches: [601a-cloud]
+    branches: [main, 601a-cloud]
   pull_request:
-    branches: [601a-cloud]
+    branches: [main, 601a-cloud]
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
