@@ -17,7 +17,7 @@ Open-source firmware for the Ustarminer 601a, a home bitcoin miner with an ESP32
 
 | In short | |
 |:--|:--|
-| **Download it** | [`V1.0.1-rc.17-cloud.1`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-cloud.1), the cloud edition, or [`V1.0.1-rc.17-local.3`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-local.3), the local edition. The files are [ready to use](#ready-to-use). [Which one?](#two-editions) |
+| **Download it** | [`V1.0.1-rc.17-cloud.2`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-cloud.2), the cloud edition, or [`V1.0.1-rc.17-local.4`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-local.4), the local edition. The files are [ready to use](#ready-to-use). [Which one?](#two-editions) |
 | **Or build it** | From the same tags, [in four steps](#from-source-to-your-miner), or with every detail in [`BUILD.md`](https://github.com/ustarminer/StarMiner/blob/main/BUILD.md) |
 | **Based on** | ESP-Miner commit [`cebfd1ae`](https://github.com/bitaxeorg/ESP-Miner/commit/cebfd1aece6702b42a7a836bf1c7f86be35d4d3b) of 2025-12-24 (v2.13.0b1 + 10 commits) |
 | **What is new** | Bluetooth set-up, a service for the phone app at home, voltage tuning, one firmware for 5 V and 12 V boards, the cloud module. [`NOTICE.md`](https://github.com/ustarminer/StarMiner/blob/main/NOTICE.md) lists every changed file. |
@@ -78,9 +78,9 @@ You do not have to build anything. **These binaries are built from the open sour
 
 | | Cloud edition | Local edition |
 |:--|:--|:--|
-| **First: the web pages** | [`www.bin`](https://github.com/ustarminer/StarMiner/releases/download/V1.0.1-rc.17-cloud.1/www.bin) | [`www.bin`](https://github.com/ustarminer/StarMiner/releases/download/V1.0.1-rc.17-local.3/www.bin) |
-| **Second: the firmware** | [`esp-miner.bin`](https://github.com/ustarminer/StarMiner/releases/download/V1.0.1-rc.17-cloud.1/esp-miner.bin) | [`esp-miner.bin`](https://github.com/ustarminer/StarMiner/releases/download/V1.0.1-rc.17-local.3/esp-miner.bin) |
-| **All files** | [the release](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-cloud.1) | [the release](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-local.3) |
+| **First: the web pages** | [`www.bin`](https://github.com/ustarminer/StarMiner/releases/download/V1.0.1-rc.17-cloud.2/www.bin) | [`www.bin`](https://github.com/ustarminer/StarMiner/releases/download/V1.0.1-rc.17-local.4/www.bin) |
+| **Second: the firmware** | [`esp-miner.bin`](https://github.com/ustarminer/StarMiner/releases/download/V1.0.1-rc.17-cloud.2/esp-miner.bin) | [`esp-miner.bin`](https://github.com/ustarminer/StarMiner/releases/download/V1.0.1-rc.17-local.4/esp-miner.bin) |
+| **All files** | [the release](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-cloud.2) | [the release](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-local.4) |
 
 They are for the 601a and the 601: the firmware detects the board and selects the limits for 12 V or 5 V by itself. The tests ran on a 601a. Take both files from the same column, and keep each edition in a folder of its own, because the names are the same.
 
@@ -117,7 +117,7 @@ Check the address first: any miner with ESP-Miner, also a Bitaxe, would take the
 ```sh
 git clone -b 601a-cloud https://github.com/ustarminer/StarMiner.git
 cd StarMiner
-git checkout V1.0.1-rc.17-cloud.1
+git checkout V1.0.1-rc.17-cloud.2
 ```
 
 **2. Load the tools.** You need ESP-IDF v5.5.2 and Node.js 22. LVGL 9.3.0 goes into the project.
@@ -141,7 +141,7 @@ mkdir -p components/lvgl__lvgl && unzip -q /tmp/lvgl-9.3.0.zip -d components/lvg
 cd firmware/release/nofactory/ota
 ```
 
-For the local edition, take the branch `601a-local` and the tag `V1.0.1-rc.17-local.3` in step 1. [`BUILD.md`](https://github.com/ustarminer/StarMiner/blob/main/BUILD.md) has the rest: Docker, and all the files that come out.
+For the local edition, take the branch `601a-local` and the tag `V1.0.1-rc.17-local.4` in step 1. [`BUILD.md`](https://github.com/ustarminer/StarMiner/blob/main/BUILD.md) has the rest: Docker, and all the files that come out.
 
 ## What was tested
 
@@ -175,15 +175,15 @@ GitHub repeats the build and the software tests for each push to `main` and to t
   <picture>
     <source media="(max-width: 1011px)" srcset="readme/branches-phone.svg">
     <source media="(prefers-color-scheme: dark)" srcset="readme/branches-dark.svg">
-    <img src="readme/branches-light.svg" alt="The branches as railway lines. ESP-Miner by bitaxeorg is the line at the top: this is where all of this comes from, and it goes on. At its commit cebfd1ae of December 2025 a golden line leaves it, with three stations: 601a-local with the tag V1.0.1-rc.17-local.3, 601a-cloud with the tag V1.0.1-rc.17-cloud.1, and main, where work goes on and where pull requests go. Two short lines end early: master of June 2026, the earlier line with the release v1.1.5, and 601a of August 2026, an earlier branch of the maker.">
+    <img src="readme/branches-light.svg" alt="The branches as railway lines. ESP-Miner by bitaxeorg is the line at the top: this is where all of this comes from, and it goes on. At its commit cebfd1ae of December 2025 a golden line leaves it, with three stations: 601a-local with the tag V1.0.1-rc.17-local.4, 601a-cloud with the tag V1.0.1-rc.17-cloud.2, and main, where work goes on and where pull requests go. Two short lines end early: master of June 2026, the earlier line with the release v1.1.5, and 601a of August 2026, an earlier branch of the maker.">
   </picture>
 </p>
 
 | Branch | What it is |
 |:--|:--|
 | [`main`](https://github.com/ustarminer/StarMiner/tree/main) | Work goes on here, from the cloud edition on. Pull requests go here. |
-| [`601a-local`](https://github.com/ustarminer/StarMiner/tree/601a-local) | The local edition, released as `V1.0.1-rc.17-local.3`. |
-| [`601a-cloud`](https://github.com/ustarminer/StarMiner/tree/601a-cloud) | The cloud edition, released as `V1.0.1-rc.17-cloud.1`. |
+| [`601a-local`](https://github.com/ustarminer/StarMiner/tree/601a-local) | The local edition, released as `V1.0.1-rc.17-local.4`. |
+| [`601a-cloud`](https://github.com/ustarminer/StarMiner/tree/601a-cloud) | The cloud edition, released as `V1.0.1-rc.17-cloud.2`. |
 | [`master`](https://github.com/ustarminer/StarMiner/tree/master) | The earlier line, on ESP-Miner of June 2026, with the release `v1.1.5`. |
 | [`601a`](https://github.com/ustarminer/StarMiner/tree/601a) | An earlier branch of the maker: ESP-Miner of August 2026 and one settings file. |
 

@@ -32,8 +32,8 @@ The source code of the 601a firmware is on two branches, both under the GPL-3.0:
 
 | Branch | Edition | Newest tag |
 |---|---|---|
-| [`601a-local`](https://github.com/ustarminer/StarMiner/tree/601a-local) | The local edition. You set the miner up and control it in your own network: over Bluetooth, over the local TCP service on port 10800 and in the AxeOS web interface. | `V1.0.1-rc.17-local.3` |
-| [`601a-cloud`](https://github.com/ustarminer/StarMiner/tree/601a-cloud) | The cloud edition: the local edition with a connection to the cloud service. The connection is off until you switch it on. Then the phone app shows and controls your miner when you are away from home, too. The service is made for genuine Ustarminer miners, also those that were sold as StarMiner; the [terms of use](https://github.com/ustarminer/StarMiner/blob/601a-cloud/main/cloud/TERMS.md) say what you confirm and what is at your own risk. | `V1.0.1-rc.17-cloud.1` |
+| [`601a-local`](https://github.com/ustarminer/StarMiner/tree/601a-local) | The local edition. You set the miner up and control it in your own network: over Bluetooth, over the local TCP service on port 10800 and in the AxeOS web interface. | `V1.0.1-rc.17-local.4` |
+| [`601a-cloud`](https://github.com/ustarminer/StarMiner/tree/601a-cloud) | The cloud edition: the local edition with a connection to the cloud service. The connection is off until you switch it on. Then the phone app shows and controls your miner when you are away from home, too. The service is made for genuine Ustarminer miners, also those that were sold as StarMiner; the [terms of use](https://github.com/ustarminer/StarMiner/blob/601a-cloud/main/cloud/TERMS.md) say what you confirm and what is at your own risk. | `V1.0.1-rc.17-cloud.2` |
 
 The readme of each branch describes the firmware, how to build and install it, and how to repeat the tests. The open-source site [ustarminer.github.io](https://ustarminer.github.io) shows the boards and the firmware, and the section Testing in the readme of each branch says what was tested.
 
