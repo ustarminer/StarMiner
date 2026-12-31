@@ -146,9 +146,9 @@ The boot loader is at `0x0` and the partition table at `0x8000`.
 
 ## Installing a build
 
-The firmware configuration does not use Secure Boot or flash encryption, so a build can be installed without a key. The files of this section are those of your own build. The release `v1.1.5` on GitHub also has an `esp-miner.bin` and a `www.bin`; they belong to the firmware of the main branch.
+The firmware configuration does not use Secure Boot or flash encryption, so a build can be installed without a key. The files of this section are those of your own build or of a release. The release [`V1.0.1-rc.17-cloud.1`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-cloud.1) holds them ready to use: GitHub built these binaries from the open source, at this tag; the files of the local edition are in the release [`V1.0.1-rc.17-local.3`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-local.3). The files of the release `v1.1.5` belong to the earlier line, the branch `master`.
 
-The commands run in the folder with the output files, `firmware/release/nofactory/`. After a build in Docker, this is `out/firmware/release/nofactory/` on your computer. `esptool.py` comes with ESP-IDF; after a build in Docker, install it on the computer that the miner is connected to: `pip install "esptool<5"`.
+The commands run in the folder with the output files, `firmware/release/nofactory/`. After a build in Docker, this is `out/firmware/release/nofactory/` on your computer. For the files of a release, use the folder with your download and leave out `ota/`. `esptool.py` comes with ESP-IDF; after a build in Docker, install it on the computer that the miner is connected to: `pip install "esptool<5"`.
 
 ### First, save the present flash contents
 

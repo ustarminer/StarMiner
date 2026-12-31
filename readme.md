@@ -54,6 +54,7 @@ The whole source of this firmware is in this repository, and [`BUILD.md`](./BUIL
 | Upstream base | ESP-Miner commit `cebfd1ae` of 2025-12-24 (v2.13.0b1 + 10 commits) |
 | Changes relative to upstream | 145 new files, 119 changed files, 10 removed files; more than 60,000 lines added |
 | Period of the changes | 2026-01-07 to 2026-12-24 |
+| Ready to use | The binaries for your miner, built from this open source, are in the release [`V1.0.1-rc.17-cloud.1`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-cloud.1) |
 | Tool chain | ESP-IDF v5.5.2, LVGL 9.3.0, Node.js 22 for the web interface |
 | Flash layout | 16 MB: settings, factory application, web interface, two OTA slots (`partitions.csv`) |
 | Interfaces | Bluetooth LE, TCP port 10800, AxeOS and REST API over HTTP, MQTT over TLS to the cloud when you switch it on, USB serial for the factory protocol |
@@ -374,7 +375,9 @@ The setting `http_server` keeps its default value `https://warranty.ustarminer.c
 
 ## Building and installing
 
-[`BUILD.md`](./BUILD.md) gives the requirements, the commands, a Docker recipe, the output files and the ways to install a build. In short:
+The binaries for your miner are ready to use, in the release [`V1.0.1-rc.17-cloud.1`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-cloud.1). They are built from the open source in this repository. [`BUILD.md`](./BUILD.md#installing-a-build) shows how to install them.
+
+`BUILD.md` also gives the requirements, the commands, a Docker recipe and the output files for your own build. In short:
 
 ```sh
 git clone -b 601a-cloud https://github.com/ustarminer/StarMiner.git
