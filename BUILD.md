@@ -1,6 +1,6 @@
 # Building the Ustarminer 601a firmware, local edition
 
-This guide builds the firmware from a tag of the `601a-local` branch and explains the output files and the ways to install them. The commands in the section "Build steps" were run for `V1.0.1-rc.17-local.3` on 2026-12-24 and for the other tags on 2026-12-21, in the Docker image of the section "Building in Docker".
+This guide builds the firmware from a tag of the `601a-local` branch and explains the output files and the ways to install them. The commands in the section "Build steps" were run for `V1.0.1-rc.17-local.4` on 2026-12-31, for `V1.0.1-rc.17-local.3` on 2026-12-24 and for the other tags on 2026-12-21, in the Docker image of the section "Building in Docker".
 
 ## Contents
 
@@ -8,6 +8,7 @@ This guide builds the firmware from a tag of the `601a-local` branch and explain
 - [Build steps](#build-steps)
 - [Building in Docker](#building-in-docker)
 - [Output files](#output-files)
+- [The same commit gives the same files](#the-same-commit-gives-the-same-files)
 - [Options of the build script](#options-of-the-build-script)
 - [What the build script does](#what-the-build-script-does)
 - [Flash layout](#flash-layout)
@@ -32,10 +33,10 @@ This guide builds the firmware from a tag of the `601a-local` branch and explain
 ```sh
 git clone -b 601a-local https://github.com/ustarminer/StarMiner.git
 cd StarMiner
-git checkout V1.0.1-rc.17-local.3
+git checkout V1.0.1-rc.17-local.4
 ```
 
-The other tags are `V1.0.1-rc.17-local.2`, `V1.0.1-rc.17-local.1` and `V1.0.1-rc.10-local.1`; the readme describes them. These three hold the source only. This guide, the readme of the local edition, the test kit and the workflow files are in `V1.0.1-rc.17-local.3`.
+The other tags are `V1.0.1-rc.17-local.3`, `V1.0.1-rc.17-local.2`, `V1.0.1-rc.17-local.1` and `V1.0.1-rc.10-local.1`; the readme describes them. The last three hold the source only. This guide, the readme of the local edition, the test kit and the workflow files are there from `V1.0.1-rc.17-local.3` on.
 
 ### Step 2: load ESP-IDF v5.5.2
 
@@ -88,16 +89,32 @@ cp -r firmware /out/
 
 ## Output files
 
-The files are written under `firmware/release/nofactory/`. The sizes are those of the test build of `V1.0.1-rc.17-local.3`.
+The files are written under `firmware/release/nofactory/`. The sizes are those of the test build of `V1.0.1-rc.17-local.4`.
 
 | File | Size in bytes | Content |
 |---|---:|---|
 | `601a.nofactory.release.<tag>.bin` | 15,802,368 | complete image for address `0x0`: boot loader, partition table, settings partition, application, web interface |
-| `ota/esp-miner.bin` | 2,177,216 | application, for the update page of AxeOS |
+| `ota/esp-miner.bin` | 2,175,568 | application, for the update page of AxeOS |
 | `ota/www.bin` | 3,145,728 | web interface, for the update page of AxeOS |
-| `lt_upgrade_packages/LT_001_601a_v5.5.2_<tag>_<date>-000000_ota.tar.gz` | 5,322,984 | upgrade bundle for the upgrade manager in `main/upgrade/` |
+| `lt_upgrade_packages/LT_001_601a_v5.5.2_<tag>_<date>-000000_ota.tar.gz` | 5,321,336 | upgrade bundle for the upgrade manager in `main/upgrade/` |
 
 The folder `lt_upgrade_packages/` also holds the parts of the bundle with the endings `.bin`, `.www` and `.param`. The bundle keeps the file ending `.tar.gz`, but it is not a gzip archive: it is the format of `main/upgrade/upgrade_bundle.h`, a header with the sizes and MD5 checksums of the two images, followed by the web interface image and the application image.
+
+## The same commit gives the same files
+
+From `V1.0.1-rc.17-local.4` on, two builds of the same commit give the same files, byte for byte. So everybody can check that a firmware file was made from the source code in this repository: build the same commit and compare the checksums.
+
+```sh
+cd firmware/release/nofactory && sha256sum *.bin ota/*.bin
+```
+
+Three things have to be the same:
+
+- **The commit.** Use a git clone with the tags and without changes in it. The version string comes from `git describe`, and the date in the firmware is the date of the commit.
+- **The tools.** Use the Docker image above.
+- **The way.** Use `package_with_config.sh`, not `idf.py build`, in a new clone or with `--fullclean`.
+
+The folder, the computer and the time of the build make no difference.
 
 ## Options of the build script
 
@@ -144,7 +161,7 @@ The boot loader is at `0x0` and the partition table at `0x8000`.
 
 ## Installing a build
 
-The firmware configuration does not use Secure Boot or flash encryption, so a build can be installed without a key. The files of this section are those of your own build or of a release. The release [`V1.0.1-rc.17-local.3`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-local.3) holds them ready to use: GitHub built these binaries from the open source, at this tag; the files of the cloud edition are in the release [`V1.0.1-rc.17-cloud.1`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-cloud.1). The files of the release `v1.1.5` belong to the earlier line, the branch `master`.
+The firmware configuration does not use Secure Boot or flash encryption, so a build can be installed without a key. The files of this section are those of your own build or of a release. The release [`V1.0.1-rc.17-local.4`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-local.4) holds them ready to use: GitHub built these binaries from the open source, at this tag; the files of the cloud edition are in the release [`V1.0.1-rc.17-cloud.2`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-cloud.2). The files of the release `v1.1.5` belong to the earlier line, the branch `master`.
 
 The commands run in the folder with the output files, `firmware/release/nofactory/`. After a build in Docker, this is `out/firmware/release/nofactory/` on your computer. For the files of a release, use the folder with your download and leave out `ota/`. `esptool.py` comes with ESP-IDF; after a build in Docker, install it on the computer that the miner is connected to: `pip install "esptool<5"`.
 

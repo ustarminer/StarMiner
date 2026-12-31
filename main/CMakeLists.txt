@@ -127,6 +127,10 @@ idf_build_set_property(COMPILE_OPTIONS "-DLV_CONF_PATH=\"${CMAKE_SOURCE_DIR}/mai
 
 set(WEB_SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/http_server/axe-os")
 
+# spiffs_create_partition_image() starts spiffsgen.py with ${PYTHON}. With this program in between, the web files go
+# into the image in the order of their names, and the image is the same on every computer.
+set(PYTHON ${PYTHON} "${CMAKE_SOURCE_DIR}/tools/sorted_files.py")
+
 if("$ENV{GITHUB_ACTIONS}" STREQUAL "true")
     message(STATUS "Running on GitHub Actions. Web ui will be prebuilt.")
 

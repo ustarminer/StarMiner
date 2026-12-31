@@ -4,19 +4,28 @@ This is a modified version of ESP-Miner (https://github.com/bitaxeorg/ESP-Miner)
 licensed under the GNU General Public License v3.0 (see LICENSE).
 It is not the official Bitaxe firmware.
 
-- Version: `V1.0.1-rc.17-local.3`, the local edition of Ustarminer firmware `V1.0.1-rc.17` with corrections and the update page
+- Version: `V1.0.1-rc.17-local.4`, the local edition of Ustarminer firmware `V1.0.1-rc.17` with corrections and the update page
 - Based on upstream ESP-Miner commit `cebfd1ae` (2025-12-24, v2.13.0b1 + 10 commits)
-- Modified by the Ustarminer (formerly StarMiner) firmware team between 2026-01-07 and 2026-12-24
+- Modified by the Ustarminer (formerly StarMiner) firmware team between 2026-01-07 and 2026-12-31
 - Source commit of `V1.0.1-rc.17` in the development repository: `3611084d`
 - Local edition prepared on 2026-12-21
 - Test kit and workflow files prepared on 2026-12-22
 - `V1.0.1-rc.17-local.3` prepared on 2026-12-24
+- `V1.0.1-rc.17-local.4` prepared on 2026-12-31
 - Branch `601a-local` of https://github.com/ustarminer/StarMiner
 
-## Changes on this branch after `V1.0.1-rc.17-local.3`
+## Changes in `V1.0.1-rc.17-local.4`
+
+`V1.0.1-rc.17-local.4` is `V1.0.1-rc.17-local.3` with these changes:
 
 - `main/http_server/websocket.c`, `websocket.h` and `http_server.c`: the lock and the queue of the log page are there before
   the web server starts. A page that is open while the device starts does not make it start a second time any more.
+- `main/power/asic_init.c`: when the cooling at the start holds the core voltage back, the voltage tuning waits. It does
+  not report an error any more.
+- `package_with_config.sh`, `sdkconfig`, `CMakeLists.txt`, `main/CMakeLists.txt` and the new file `tools/sorted_files.py`:
+  the same commit gives the same files, byte for byte. `BUILD.md` shows how to compare them.
+- `main/certs/` is removed, with the build step and the settings that belonged to it in `CMakeLists.txt`, `sdkconfig` and
+  `sdkconfig.defaults`. TLS connections accept the certificate authorities in the list of ESP-IDF.
 
 ## Local edition
 
@@ -96,7 +105,7 @@ of the branch, and with these changes in the firmware:
 
 ## Files changed relative to upstream `cebfd1ae`
 
-121 added, 119 modified, 10 deleted.
+117 added, 120 modified, 10 deleted.
 
 ```
 M	.github/workflows/build.yml
@@ -154,11 +163,6 @@ M	main/bap/bap_readme.md
 M	main/bap/bap_subscription.c
 A	main/ble/gatt_service.c
 A	main/ble/gatt_service.h
-A	main/certs/ca.crt.119.45.157.209
-A	main/certs/ca.crt.120.79.142.221
-A	main/certs/ca.crt.192.168.1.55
-A	main/certs/ca.crt.98-80-248-186
-A	main/certs/server_root.pem
 M	main/device_config.c
 M	main/device_config.h
 M	main/display.c
@@ -239,6 +243,7 @@ M	main/http_server/http_server.h
 M	main/http_server/openapi.yaml
 M	main/http_server/recovery_page.html
 M	main/http_server/websocket.c
+M	main/http_server/websocket.h
 M	main/input.c
 M	main/input.h
 M	main/logo.c
@@ -348,5 +353,6 @@ A	test-kit/emulator/run.sh
 A	test-kit/host/run.sh
 A	test-kit/host/test_request_guard.c
 A	tools/flash_esp32s3_firmware.py
+A	tools/sorted_files.py
 M	tools/upload2device.py
 ```
