@@ -1,6 +1,6 @@
 ## Flashing Factory Image
 
-**For a Ustarminer 601 or 601a:** take the complete image of your own build, `601a.nofactory.release.<tag>.bin`, and save the flash contents first; [BUILD.md](./BUILD.md#installing-a-build) has the commands. An image of the Bitaxe project is made for another board, also the one for the Bitaxe 601. The self-test in the last step belongs to the Bitaxe images. The steps below are those of ESP-Miner.
+**For a Ustarminer 601 or 601a:** take the complete image of a [release](https://github.com/ustarminer/StarMiner/releases) or of your own build, `601a.nofactory.release.<tag>.bin`, and save the flash contents first; [BUILD.md](./BUILD.md#installing-a-build) has the commands. An image of the Bitaxe project is made for another board, also the one for the Bitaxe 601. The self-test in the last step belongs to the Bitaxe images. The steps below are those of ESP-Miner.
 
 You can flash [factory images](https://github.com/bitaxeorg/ESP-Miner/releases) to your Bitaxe using generic ESP32 flashing tools such as the [esptool-js website](https://espressif.github.io/esptool-js/)
 
