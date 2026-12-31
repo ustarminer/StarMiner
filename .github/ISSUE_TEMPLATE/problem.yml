@@ -35,4 +35,4 @@ body:
     attributes:
       label: Firmware version and hardware ID
       description: "`http://<device-ip>/api/system/info` shows both, as `version` and `boardVersion`."
-      placeholder: V1.0.1-rc.17-cloud.1, 601a-2
+      placeholder: V1.0.1-rc.17-cloud.2, 601a-2

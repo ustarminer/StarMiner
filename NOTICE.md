@@ -4,24 +4,27 @@ This is a modified version of ESP-Miner (https://github.com/bitaxeorg/ESP-Miner)
 licensed under the GNU General Public License v3.0 (see LICENSE).
 It is not the official Bitaxe firmware.
 
-- Version: `V1.0.1-rc.17-cloud.1`, the cloud edition of Ustarminer firmware `V1.0.1-rc.17`
+- Version: `V1.0.1-rc.17-cloud.2`, the cloud edition of Ustarminer firmware `V1.0.1-rc.17`
 - Based on upstream ESP-Miner commit `cebfd1ae` (2025-12-24, v2.13.0b1 + 10 commits)
-- Modified by the Ustarminer (formerly StarMiner) firmware team between 2026-01-07 and 2026-12-30
+- Modified by the Ustarminer (formerly StarMiner) firmware team between 2026-01-07 and 2026-12-31
 - Source commit of `V1.0.1-rc.17` in the development repository: `3611084d`
 - Local edition prepared on 2026-12-21
 - Test kit and workflow files prepared on 2026-12-22
 - `V1.0.1-rc.17-local.3` prepared on 2026-12-24
 - Cloud edition prepared on 2026-12-24
+- `V1.0.1-rc.17-cloud.2` prepared on 2026-12-31
 - Branch `601a-cloud` of https://github.com/ustarminer/StarMiner
 
-## Changes on `main` after `V1.0.1-rc.17-cloud.1`
+## Changes in `V1.0.1-rc.17-cloud.2`
 
-- `package_with_config.sh`, `sdkconfig`, `CMakeLists.txt`, `main/CMakeLists.txt` and the new file `tools/sorted_files.py`:
-  the same commit gives the same files, byte for byte. `BUILD.md` shows how to compare them.
-- `main/power/asic_init.c`: when the cooling at the start holds the core voltage back, the voltage tuning waits. It does
-  not report an error any more.
+`V1.0.1-rc.17-cloud.2` is `V1.0.1-rc.17-cloud.1` with these changes:
+
 - `main/http_server/websocket.c`, `websocket.h` and `http_server.c`: the lock and the queue of the log page are there before
   the web server starts. A page that is open while the device starts does not make it start a second time any more.
+- `main/power/asic_init.c`: when the cooling at the start holds the core voltage back, the voltage tuning waits. It does
+  not report an error any more.
+- `package_with_config.sh`, `sdkconfig`, `CMakeLists.txt`, `main/CMakeLists.txt` and the new file `tools/sorted_files.py`:
+  the same commit gives the same files, byte for byte. `BUILD.md` shows how to compare them.
 
 ## Cloud edition
 
@@ -125,7 +128,7 @@ of the branch, and with these changes in the firmware:
 
 ## Files changed relative to upstream `cebfd1ae`
 
-186 added, 120 modified, 11 deleted.
+187 added, 121 modified, 11 deleted.
 
 ```
 D	.github/ISSUE_TEMPLATE/bug_report.md
@@ -326,6 +329,7 @@ M	main/http_server/http_server.h
 M	main/http_server/openapi.yaml
 M	main/http_server/recovery_page.html
 M	main/http_server/websocket.c
+M	main/http_server/websocket.h
 M	main/input.c
 M	main/input.h
 M	main/logo.c

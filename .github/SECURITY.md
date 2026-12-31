@@ -6,7 +6,7 @@ This page is about the Ustarminer firmware in this repository and about its clou
 
 ## What to write
 
-- **Which firmware is it?** The version, for example `V1.0.1-rc.17-cloud.1`, and the hardware ID of the board, for example `601a-2`. `http://<device-ip>/api/system/info` gives both, as `version` and `boardVersion`.
+- **Which firmware is it?** The version, for example `V1.0.1-rc.17-cloud.2`, and the hardware ID of the board, for example `601a-2`. `http://<device-ip>/api/system/info` gives both, as `version` and `boardVersion`.
 - **Where is it?** The web interface, the local service on port 10800, Bluetooth, the update, `main/cloud/`, or the cloud service itself. If you know the file and the line, even better.
 - **What can somebody do with it?** And from where: from the same room, from the home network, or from the internet? With the cloud on, or off, too?
 - **How can we see it?** The steps, a short script, a log or a picture.
