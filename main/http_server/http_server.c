@@ -3053,6 +3053,8 @@ esp_err_t start_rest_server(void * pvParameters)
     config.close_fn = websocket_close_fn;
     config.lru_purge_enable = true;
 
+    REST_CHECK(websocket_init() == ESP_OK, "No memory for the log page", err_start);
+
     ESP_LOGI(TAG, "Starting HTTP Server");
     REST_CHECK(httpd_start(&server, &config) == ESP_OK, "Start server failed", err_start);
 

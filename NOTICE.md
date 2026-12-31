@@ -14,6 +14,11 @@ It is not the official Bitaxe firmware.
 - Cloud edition prepared on 2026-12-24
 - Branch `601a-cloud` of https://github.com/ustarminer/StarMiner
 
+## Changes on this branch after `V1.0.1-rc.17-cloud.1`
+
+- `main/http_server/websocket.c`, `websocket.h` and `http_server.c`: the lock and the queue of the log page are there before
+  the web server starts. A page that is open while the device starts does not make it start a second time any more.
+
 ## Cloud edition
 
 The cloud edition is the local edition `V1.0.1-rc.17-local.3` with a connection to the cloud service. The cloud is off until
