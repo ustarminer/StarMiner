@@ -94,7 +94,7 @@ The second command lists 131 files. The main additions between the two versions 
 | Factory commands | `main/factory/factory_command_query.c` | The answers hold `*****` in place of the Wi-Fi password. |
 | Tools | `tools/flash_esp32s3_firmware.py`, `tools/upload2device.py` | Without `--ota`, the first one accepts a complete image and nothing else, and writes it to address 0. The second one waits for the restart after the web files. |
 | Statistics | `main/system.c` | The list of reasons for rejected shares has ten entries. |
-| Log | `main/ble/gatt_service.c`, `main/http_server/websocket.c` | The Bluetooth setup service logs the command and the size of a message, and no longer its bytes. A line that the log page has no room for is left out, without a message about it. |
+| Log | `main/ble/gatt_service.c`, `main/http_server/websocket.c`, `main/http_server/http_server.c` | The Bluetooth setup service logs the command and the size of a message, and no longer its bytes. A line that the log page has no room for is left out, without a message about it. The log page is ready before the web server starts. |
 
 A program that talks to the local TCP service sends a JSON body with every `POST` request. Without one, the reply holds an error code, and the miner carries nothing out.
 

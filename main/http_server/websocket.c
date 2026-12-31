@@ -198,24 +198,26 @@ esp_err_t websocket_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
+/* A connection can end as soon as the web server runs, and the server then calls websocket_close_fn.
+ * So the list of clients, its lock and the queue have to be there before the server starts. */
+esp_err_t websocket_init(void)
+{
+    memset(clients, -1, sizeof(clients));
+
+    if (log_queue == NULL) {
+        log_queue = xQueueCreateWithCaps(MESSAGE_QUEUE_SIZE, sizeof(char*), MALLOC_CAP_SPIRAM);
+    }
+    if (clients_mutex == NULL) {
+        clients_mutex = xSemaphoreCreateMutex();
+    }
+
+    return log_queue != NULL && clients_mutex != NULL ? ESP_OK : ESP_ERR_NO_MEM;
+}
+
 void websocket_task(void *pvParameters)
 {
     ESP_LOGI(TAG, "websocket_task starting");
     httpd_handle_t https_handle = (httpd_handle_t)pvParameters;
-
-    log_queue = xQueueCreateWithCaps(MESSAGE_QUEUE_SIZE, sizeof(char*), MALLOC_CAP_SPIRAM);
-    if (log_queue == NULL) {
-        ESP_LOGE(TAG, "Error creating queue");
-        vTaskDelete(NULL);
-        return;
-    }
-
-    memset(clients, -1, sizeof(clients));
-
-    clients_mutex = xSemaphoreCreateMutex();
-    if (clients_mutex == NULL) {
-        ESP_LOGE(TAG, "Failed to create clients mutex");
-    }
 
     while (true) {
         if (active_clients == 0) {

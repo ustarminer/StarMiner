@@ -13,6 +13,11 @@ It is not the official Bitaxe firmware.
 - `V1.0.1-rc.17-local.3` prepared on 2026-12-24
 - Branch `601a-local` of https://github.com/ustarminer/StarMiner
 
+## Changes on this branch after `V1.0.1-rc.17-local.3`
+
+- `main/http_server/websocket.c`, `websocket.h` and `http_server.c`: the lock and the queue of the log page are there before
+  the web server starts. A page that is open while the device starts does not make it start a second time any more.
+
 ## Local edition
 
 The local edition is made from the source of Ustarminer firmware `V1.0.1-rc.17` and runs without the
