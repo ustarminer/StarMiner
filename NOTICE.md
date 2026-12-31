@@ -20,6 +20,8 @@ It is not the official Bitaxe firmware.
   the same commit gives the same files, byte for byte. `BUILD.md` shows how to compare them.
 - `main/power/asic_init.c`: when the cooling at the start holds the core voltage back, the voltage tuning waits. It does
   not report an error any more.
+- `main/http_server/websocket.c`, `websocket.h` and `http_server.c`: the lock and the queue of the log page are there before
+  the web server starts. A page that is open while the device starts does not make it start a second time any more.
 
 ## Cloud edition
 
