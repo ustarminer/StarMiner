@@ -17,8 +17,8 @@ Open-source firmware for the Ustarminer 601a, a home bitcoin miner with an ESP32
 
 | In short | |
 |:--|:--|
-| **Take this tag** | [`V1.0.1-rc.17-cloud.1`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-cloud.1), the cloud edition, or [`V1.0.1-rc.17-local.3`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-local.3), the local edition. [Which one?](#two-editions) |
-| **Build it** | [In four steps](#from-source-to-your-miner), or with every detail in [`BUILD.md`](https://github.com/ustarminer/StarMiner/blob/main/BUILD.md) |
+| **Download it** | [`V1.0.1-rc.17-cloud.1`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-cloud.1), the cloud edition, or [`V1.0.1-rc.17-local.3`](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-local.3), the local edition. The files are [ready to use](#ready-to-use). [Which one?](#two-editions) |
+| **Or build it** | From the same tags, [in four steps](#from-source-to-your-miner), or with every detail in [`BUILD.md`](https://github.com/ustarminer/StarMiner/blob/main/BUILD.md) |
 | **Based on** | ESP-Miner commit [`cebfd1ae`](https://github.com/bitaxeorg/ESP-Miner/commit/cebfd1aece6702b42a7a836bf1c7f86be35d4d3b) of 2025-12-24 (v2.13.0b1 + 10 commits) |
 | **What is new** | Bluetooth set-up, a service for the phone app at home, voltage tuning, one firmware for 5 V and 12 V boards, the cloud module. [`NOTICE.md`](https://github.com/ustarminer/StarMiner/blob/main/NOTICE.md) lists every changed file. |
 | **Licence** | [GPL-3.0](https://github.com/ustarminer/StarMiner/blob/main/LICENSE), the licence of ESP-Miner |
@@ -72,6 +72,44 @@ Your app signs each command that changes how the miner works. The miner checks t
 
 Read on: [each message, each command, and what the signature does not cover](https://github.com/ustarminer/StarMiner/blob/main/main/cloud/README.md#what-leaves-the-miner). Or follow one job from the pool to the chip and back, on [one big drawing](https://ustarminer.github.io/#system).
 
+## Ready to use
+
+You do not have to build anything. **These binaries are built from the open source in this repository:** GitHub built them from the two tags, and each release holds them with their checksums.
+
+| | Cloud edition | Local edition |
+|:--|:--|:--|
+| **First: the web pages** | [`www.bin`](https://github.com/ustarminer/StarMiner/releases/download/V1.0.1-rc.17-cloud.1/www.bin) | [`www.bin`](https://github.com/ustarminer/StarMiner/releases/download/V1.0.1-rc.17-local.3/www.bin) |
+| **Second: the firmware** | [`esp-miner.bin`](https://github.com/ustarminer/StarMiner/releases/download/V1.0.1-rc.17-cloud.1/esp-miner.bin) | [`esp-miner.bin`](https://github.com/ustarminer/StarMiner/releases/download/V1.0.1-rc.17-local.3/esp-miner.bin) |
+| **All files** | [the release](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-cloud.1) | [the release](https://github.com/ustarminer/StarMiner/releases/tag/V1.0.1-rc.17-local.3) |
+
+They are for the 601a and the 601: the firmware detects the board and selects the limits for 12 V or 5 V by itself. The tests ran on a 601a. Take both files from the same column, and keep each edition in a folder of its own, because the names are the same.
+
+**Save the old.** First read the whole flash of your miner into a file, over USB. It holds your present firmware and all your settings, so keep it private. [`BUILD.md`](https://github.com/ustarminer/StarMiner/blob/main/BUILD.md#installing-a-build) has the command that writes it back.
+
+```sh
+python3 -m pip install "esptool<5"
+python3 -m esptool --chip esp32s3 -p <port> read_flash 0 0x1000000 backup.bin
+```
+
+**Send the new,** from a computer in the network of the miner, in the folder with the two files. The display of the miner shows its address: write it in place of `<device-ip>`, without the brackets, for example `192.168.1.50`.
+
+```sh
+curl --data-binary "@www.bin" http://<device-ip>/api/system/OTAWWW
+```
+
+The miner answers `WWW update complete` and restarts. When its web page is back, send the second file:
+
+```sh
+curl --data-binary "@esp-miner.bin" http://<device-ip>/api/system/OTA
+```
+
+It answers `Firmware update complete, rebooting now!`. Your settings stay. If a transfer stops, send the same file again.
+
+Check the address first: any miner with ESP-Miner, also a Bitaxe, would take these files. On Windows, use the window of `cmd.exe`; in PowerShell, write `curl.exe`. A miner that already runs one of the two editions also takes the files on its page **Update**.
+
+> [!WARNING]
+> 5 V and 12 V power supplies often have the same plug, and a 12 V supply can damage a 5 V board. Please read the [safety note](https://github.com/ustarminer/StarMiner-hardware#safety-note) first.
+
 ## From source to your miner
 
 **1. Get the source, at a tag.** The version comes from the tag.
@@ -97,19 +135,13 @@ mkdir -p components/lvgl__lvgl && unzip -q /tmp/lvgl-9.3.0.zip -d components/lvg
 ./package_with_config.sh --release --non-factory --lt-upgrade 601a
 ```
 
-**4. Save the old, install the new.** First read the whole flash of your miner into a file, over USB. This file is the way back. It holds all your settings, so keep it private. Then send your build to the miner, in your own network. It restarts after each file. Send the second one when its web page is back.
+**4. Install it.** Your two files are in this folder. Save the old and send the new, [as above](#ready-to-use).
 
 ```sh
-cd firmware/release/nofactory
-esptool.py --chip esp32s3 -p <port> read_flash 0 0x1000000 ~/601a-backup.bin
-curl --data-binary @ota/www.bin http://<device-ip>/api/system/OTAWWW
-curl --data-binary @ota/esp-miner.bin http://<device-ip>/api/system/OTA
+cd firmware/release/nofactory/ota
 ```
 
-For the local edition, take the branch `601a-local` and the tag `V1.0.1-rc.17-local.3` in step 1. [`BUILD.md`](https://github.com/ustarminer/StarMiner/blob/main/BUILD.md) has the rest: Docker, the cable, the files that come out, the installation over USB, and the way back.
-
-> [!WARNING]
-> 5 V and 12 V power supplies often have the same plug, and a 12 V supply can damage a 5 V board. Please read the [safety note](https://github.com/ustarminer/StarMiner-hardware#safety-note) first.
+For the local edition, take the branch `601a-local` and the tag `V1.0.1-rc.17-local.3` in step 1. [`BUILD.md`](https://github.com/ustarminer/StarMiner/blob/main/BUILD.md) has the rest: Docker, and all the files that come out.
 
 ## What was tested
 
@@ -171,7 +203,8 @@ Also open: [one round of SHA-256](https://github.com/satsmith/open-mining-chip-s
 ## Help
 
 - **A new miner?** [Set it up](https://ustarminer.github.io/setup/): Wi-Fi, pool, your address. **One that does not work?** [Start with its display](https://satsmith.github.io/repair/).
-- **A question?** Write to support@ustarminer.com. Say which firmware your miner runs, and which hardware ID it reports, for example `601a-2`.
+- **A question, or something does not work?** [Open an issue](https://github.com/ustarminer/StarMiner/issues/new/choose). Two short forms ask for what we need.
+- **An order, a delivery or the phone app?** Write to support@ustarminer.com.
 - **Something to improve?** Send a pull request to `main`. Say what you changed, why, and how you tried it.
 - **Good for every Bitaxe, too?** Then please offer it to [ESP-Miner](https://github.com/bitaxeorg/ESP-Miner) as well. That is where this firmware comes from.
 - **A security problem?** Please tell us in private: [how to report it](SECURITY.md).
